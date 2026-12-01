@@ -10,10 +10,9 @@ import {
 import { useEffect, useState } from "react";
 import toast from "react-hot-toast";
 import Markdown from "react-markdown";
-import {
-  type ActivityResponseDto,
-  getGroupsById,
-  type SpecificationAnswerResponseDto,
+import type {
+  ActivityResponseDto,
+  SpecificationAnswerResponseDto,
 } from "~/api";
 import { useApp } from "~/context/AppContext";
 import { useAuth } from "~/context/AuthContext";
@@ -123,28 +122,6 @@ export default function ActivityDetailsTile({
   const [posterStatus, setPosterStatus] = useState<
     "loading" | "loaded" | "error"
   >("loading");
-  const [organizerName, setOrganizerName] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (!activity.organizerId) {
-      setOrganizerName(null);
-      return;
-    }
-
-    let cancelled = false;
-    const loadOrganizer = async () => {
-      const response = await getGroupsById({
-        path: { id: activity.organizerId! },
-      });
-      if (!cancelled) {
-        setOrganizerName(response.data?.name ?? null);
-      }
-    };
-    loadOrganizer();
-    return () => {
-      cancelled = true;
-    };
-  }, [activity.organizerId]);
 
   const posterUrl = `${getEnv("ApiUrl")}/activities/${activity.id}/poster`;
   const hasPoster = !!activity.posterFileName;
@@ -315,11 +292,11 @@ export default function ActivityDetailsTile({
             label={t("location")}
             value={activity.location || ""}
           />
-          {organizerName && activity.organizerId && (
+          {activity.organizerName && activity.organizerId && (
             <InfoItem
               icon={<OrganizerIcon groupId={activity.organizerId} />}
               label={t("organizer")}
-              value={organizerName}
+              value={activity.organizerName}
             />
           )}
           {hasEnrollmentOpened(activity) && (

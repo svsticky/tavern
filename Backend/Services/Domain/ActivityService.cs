@@ -82,6 +82,7 @@ public class ActivityService : IActivityService
         var activities = await _db.Activities
             .Include(a => a.Enrollments)
             .Include(a => a.SpecificationQuestions)
+            .Include(a => a.Organizer)
             .AsSplitQuery()
             .AsNoTracking()
             .Filter(dto, isBoard, userGroupIds, userId.HasValue)
@@ -106,6 +107,7 @@ public class ActivityService : IActivityService
                 .ThenInclude(e => e.SpecificationAnswers)
                     .ThenInclude(sa => sa.Question)
                         .ThenInclude(q => q.Activity)
+            .Include(a => a.Organizer)
             .FirstOrDefaultAsync(a => a.Id == id);
 
         if (activity == null)

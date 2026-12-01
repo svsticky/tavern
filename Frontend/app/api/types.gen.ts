@@ -228,6 +228,10 @@ export type ActivityResponseDto = {
      */
     organizerId?: number | null;
     /**
+     * The name of the organizer group, if any.
+     */
+    organizerName?: string | null;
+    /**
      * Whether the activity is shown in Koala.
      */
     showInKoala: boolean;

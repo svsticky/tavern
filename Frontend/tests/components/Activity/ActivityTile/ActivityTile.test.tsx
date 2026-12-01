@@ -45,6 +45,26 @@ describe("ActivityTile", () => {
     expect(screen.getByText("free")).toBeInTheDocument();
   });
 
+  it("shows the organizer's group name above the activity name", () => {
+    renderWithProviders(
+      <ActivityTile activity={buildActivity({ organizerName: "Feestcie" })} />,
+    );
+    const organizer = screen.getByText("Feestcie");
+    expect(organizer.nextElementSibling).toContainElement(
+      screen.getByText("Party"),
+    );
+  });
+
+  it("keeps the organizer row's space reserved when there is no organizer", () => {
+    renderWithProviders(
+      <ActivityTile activity={buildActivity({ organizerName: null })} />,
+    );
+    const organizerRow =
+      screen.getByText("Party").parentElement!.previousElementSibling;
+    expect(organizerRow).toHaveClass("h-4");
+    expect(organizerRow).toBeEmptyDOMElement();
+  });
+
   it("renders a formatted price when the activity is not free", () => {
     renderWithProviders(
       <ActivityTile activity={buildActivity({ price: 12.5 })} />,

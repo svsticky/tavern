@@ -158,7 +158,13 @@ export default function ActivityTile({
 
         {/* Activity details */}
         <div className="flex flex-1 flex-col rounded-b-2xl border border-t-0 border-gray-200 p-3 bg-white">
-          <div className="mb-1 mt-1.5 flex w-full justify-between text-[18px] font-bold">
+          <p
+            className="h-4 truncate text-xs font-medium leading-4 text-gray-500"
+            title={activity.organizerName ?? undefined}
+          >
+            {activity.organizerName}
+          </p>
+          <div className="mb-1 flex w-full justify-between text-[18px] font-bold">
             <p className="min-w-0 truncate transition-colors duration-300 group-hover:text-(--board-primary)">
               {activity.name}
             </p>

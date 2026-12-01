@@ -177,6 +177,11 @@ public class ActivityResponseDTO
     /// <inheritdoc cref="Activity.OrganizerId"/>
     public uint? OrganizerId { get; set; }
 
+    /// <summary>
+    /// The name of the organizer group, if any.
+    /// </summary>
+    public string? OrganizerName { get; set; }
+
     /// <inheritdoc cref="Activity.ShowInKoala"/>
     public required bool ShowInKoala { get; set; }
 
@@ -254,6 +259,7 @@ public class ActivityResponseDTO
             Location = a.Location,
             ParticipantLimit = a.ParticipantLimit,
             OrganizerId = a.OrganizerId,
+            OrganizerName = a.Organizer == null ? null : a.Organizer.Name,
             ShowInKoala = a.ShowInKoala,
             ShowOnWebsite = a.ShowOnWebsite,
             IsEnrollable = a.IsEnrollable,

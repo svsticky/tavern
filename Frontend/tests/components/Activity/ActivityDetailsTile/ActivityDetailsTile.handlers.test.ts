@@ -394,6 +394,28 @@ describe("handleCopyForWhatsapp", () => {
     );
   });
 
+  it("puts the organizer's group name in front of the activity name", async () => {
+    await handleCopyForWhatsapp(
+      buildActivity({ organizerName: "SportCo" }),
+      "NL" as any,
+    );
+
+    expect(navigator.clipboard.writeText).toHaveBeenCalledWith(
+      expect.stringMatching(/^\*SportCo \| Party \| /),
+    );
+  });
+
+  it("starts with the activity name when there is no organizer", async () => {
+    await handleCopyForWhatsapp(
+      buildActivity({ organizerName: null }),
+      "NL" as any,
+    );
+
+    expect(navigator.clipboard.writeText).toHaveBeenCalledWith(
+      expect.stringMatching(/^\*Party \| /),
+    );
+  });
+
   it("copies an English-formatted message when lang is EN", async () => {
     await handleCopyForWhatsapp(buildActivity(), "EN" as any);
 

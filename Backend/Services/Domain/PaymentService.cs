@@ -733,7 +733,7 @@ namespace Backend.Services.Domain
                 var vatCode = p.Activity?.VatRate?.ToString() ?? "";
                 var price = p.Price;
 
-                var description = $"{activityName}";
+                var description = $"{groupName} | {activityName}";
                 csv.AppendLine(CsvUtils.FormatLine("", glAccount, description, vatCode, price, costCenter, costUnit));
             }
 

@@ -137,7 +137,7 @@ export const copyWeekOverview = async (
             : formatPromoTimeRange(startDate, endDate, promoLocale);
           const locStr = a.location || "TBA";
           const priceStr = formatPromoPrice(a.price, promoLocale);
-          const summaryLine = `${a.name} | ${timeStr} | ${locStr} | ${priceStr}`;
+          const summaryLine = `${a.organizerName ? `${a.organizerName} | ` : ""}${a.name} | ${timeStr} | ${locStr} | ${priceStr}`;
           const rawDesc = isDutch
             ? a.shortDutchDescription || a.dutchDescription
             : a.shortEnglishDescription || a.englishDescription;

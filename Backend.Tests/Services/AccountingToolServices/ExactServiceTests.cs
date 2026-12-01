@@ -237,8 +237,72 @@ public class ExactServiceTests : IDisposable
         // Assert
         Assert.Equal(expectedGuid, result);
         Assert.NotNull(postedBody);
+        Assert.Contains("\"Description\":\"Borrelcommissie | Borrel\"", postedBody);
+    }
+
+    [Fact]
+    public async Task SyncPaymentAsync_EnrollmentPaymentWithoutOrganizer_UsesActivityNameOnly()
+    {
+        // Arrange
+        var activity = new Activity
+        {
+            Id = 1,
+            Name = "Borrel",
+            GLAccountId = "8001",
+            Price = 5.0m,
+            DutchDescription = "NL",
+            EnglishDescription = "EN",
+            DateTimeStart = DateTime.UtcNow,
+            DateTimeEnd = DateTime.UtcNow.AddHours(2),
+            Location = "Taverndo",
+            AllowedAudience = Backend.Models.TargetAudience.All,
+            PaymentDeadline = DateTimeOffset.UtcNow,
+            VatRate = 9
+        };
+
+        var payment = new EnrollmentPayment
+        {
+            Id = 50,
+            PaymentServiceId = "tr_789",
+            PaymentIntentUrl = "https://mollie.com/pay/789",
+            Price = 5.00m,
+            ActivityId = 1,
+            Activity = activity
+        };
+
+        var expectedGuid = Guid.NewGuid();
+        string? postedBody = null;
+
+        _handler.SendAsyncFunc = (req, ct) =>
+        {
+            if (req.Method == HttpMethod.Get)
+            {
+                var emptyResponse = new { d = new { results = Array.Empty<object>() } };
+                return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+                {
+                    Content = new StringContent(JsonSerializer.Serialize(emptyResponse))
+                });
+            }
+            else if (req.Method == HttpMethod.Post)
+            {
+                postedBody = req.Content?.ReadAsStringAsync(ct).Result;
+                var createdResponse = new { ID = expectedGuid };
+                return Task.FromResult(new HttpResponseMessage(HttpStatusCode.Created)
+                {
+                    Content = new StringContent(JsonSerializer.Serialize(createdResponse))
+                });
+            }
+
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.BadRequest));
+        };
+
+        // Act
+        var result = await _service.SyncPaymentAsync(payment, CancellationToken.None);
+
+        // Assert
+        Assert.Equal(expectedGuid, result);
+        Assert.NotNull(postedBody);
         Assert.Contains("\"Description\":\"Borrel\"", postedBody);
-        Assert.DoesNotContain("Borrelcommissie", postedBody);
     }
 
     [Fact]

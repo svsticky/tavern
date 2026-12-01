@@ -726,14 +726,12 @@ namespace Backend.Services.Domain
             foreach (var p in enrollmentPayments)
             {
                 var glAccount = StringUtils.NullIfBlank(p.Activity?.GLAccountId) ?? StringUtils.NullIfBlank(p.Activity?.Organizer?.DefaultGLAccount) ?? activityGLAccountFallback;
-                var groupName = p.Activity?.Organizer?.Name ?? "Unknown Organizer";
-                var activityName = p.Activity?.Name ?? "Unknown Activity";
                 var costCenter = StringUtils.NullIfBlank(p.Activity?.CostCenterId) ?? BlankIfWhitespace(p.Activity?.Organizer?.DefaultCostCenter);
                 var costUnit = StringUtils.NullIfBlank(p.Activity?.CostUnitId) ?? BlankIfWhitespace(p.Activity?.Organizer?.DefaultCostUnit);
                 var vatCode = p.Activity?.VatRate?.ToString() ?? "";
                 var price = p.Price;
 
-                var description = $"{activityName}";
+                var description = p.Activity?.GetAccountingDescription() ?? "Unknown Activity";
                 csv.AppendLine(CsvUtils.FormatLine("", glAccount, description, vatCode, price, costCenter, costUnit));
             }
 

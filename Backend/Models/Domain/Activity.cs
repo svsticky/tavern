@@ -139,6 +139,18 @@ public class Activity
     }
 
     /// <summary>
+    /// Gets the description used for this activity's payments in the accounting exports (Exact and the CSV export):
+    /// the organizing group's name and the activity name separated by " | ", or only the activity name when the
+    /// activity has no organizer.
+    /// </summary>
+    /// <returns>The accounting description of the activity.</returns>
+    public string GetAccountingDescription()
+    {
+        var organizerName = Organizer?.Name;
+        return string.IsNullOrWhiteSpace(organizerName) ? Name : $"{organizerName} | {Name}";
+    }
+
+    /// <summary>
     /// The date and time at which the activity will start.
     /// </summary>
     public DateTimeOffset DateTimeStart { get; set; }

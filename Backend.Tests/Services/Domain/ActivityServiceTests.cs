@@ -199,6 +199,23 @@ public class ActivityServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task GetActivities_WithOrganizer_ReturnsOrganizerName()
+    {
+        _db.Groups.Add(new Group { Id = 10, Name = "Organizer Group", Type = GroupType.Committee });
+        var activity = CreateActivity("A1");
+        activity.OrganizerId = 10;
+        _db.Activities.Add(activity);
+        await _db.SaveChangesAsync();
+        _db.ChangeTracker.Clear();
+
+        _permissionService.IsBoardOrCandidateBoardMember(_userId).Returns(true);
+
+        var result = await _service.GetActivities(_userId, new GetActivitiesDTO());
+
+        Assert.Equal("Organizer Group", Assert.Single(result).OrganizerName);
+    }
+
+    [Fact]
     public async Task GetActivity_NotFound_ReturnsNull()
     {
         var result = await _service.GetActivity(_userId, 999u);

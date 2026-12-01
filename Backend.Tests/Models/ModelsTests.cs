@@ -317,4 +317,23 @@ public class ModelsTests
         Assert.Equal("3000", activity.CostUnitId);
         Assert.Equal(now.AddDays(2), activity.PaymentDeadline);
     }
+
+    [Theory]
+    [InlineData("Borrelcommissie", "Borrelcommissie | Borrel")]
+    [InlineData(null, "Borrel")]
+    [InlineData("  ", "Borrel")]
+    public void Activity_GetAccountingDescription_PrefixesOrganizerNameWhenPresent(string? organizerName, string expected)
+    {
+        var activity = new Activity
+        {
+            Name = "Borrel",
+            DateTimeStart = DateTimeOffset.UtcNow,
+            DateTimeEnd = DateTimeOffset.UtcNow,
+            Location = "Taverndo",
+            PaymentDeadline = DateTimeOffset.UtcNow,
+            Organizer = organizerName == null ? null : new Group { Name = organizerName, Active = true, Type = GroupType.Committee },
+        };
+
+        Assert.Equal(expected, activity.GetAccountingDescription());
+    }
 }

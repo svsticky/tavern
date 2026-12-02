@@ -7,7 +7,6 @@ import {
   putMembersByIdMailinglists,
 } from "~/api";
 import type { IAuthService } from "~/auth/IAuthService";
-import i18n from "~/i18n";
 import { appendErrorMessage } from "~/util/error.util";
 import type { ChangeAccountFormData } from "./ChangeAccountForm.types";
 
@@ -126,10 +125,6 @@ export const handleSaveAccount = async (
           new Error("Failed to save mail subscriptions")
         );
       }
-
-      await i18n.changeLanguage(
-        formData.preferredLanguage === "NL" ? "nl" : "en",
-      );
 
       setMember((prev) => (prev ? { ...prev, ...formData } : null));
     } catch (err) {

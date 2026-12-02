@@ -5,7 +5,6 @@ import { client } from "~/api/client.gen";
 import { getMembersById, getSettingsById } from "~/api/sdk.gen";
 import { useApp } from "~/context/AppContext";
 import { useAuth } from "~/context/AuthContext";
-import i18n from "~/i18n";
 import type { TokenParsed } from "~/types/TokenParsed";
 import {
   setGlobalCommitteeCreationDate,
@@ -17,7 +16,6 @@ import {
  *
  * This component orchestrates several critical middleware-like functions:
  * - **API Interceptors**: Synchronizes the token with the Axios client for all outgoing requests.
- * - **Locale Synchronization**: Updates the application language based on the user's profile.
  * - **Membership Enforcement**: Detects "not_paid" status and forces a redirect to a payment checkout.
  * - **Global Hydration**: Fetches essential system settings (Board IDs) and the user's full member profile
  *   into the `AppContext` on initial load.
@@ -143,15 +141,10 @@ export default function AuthenticatedLayout() {
     };
   }, [authService, tokenParsed]);
 
-  // Synchronize locale and fetch board settings and member data
+  // Fetch board settings and member data.
+  // The UI language follows the browser (see ~/i18n), not the member's preferredLanguage.
   useEffect(() => {
     if (!tokenParsed) return;
-
-    const preferredLocale = member?.preferredLanguage?.toLowerCase();
-    const userLocale = preferredLocale || tokenParsed.locale?.toLowerCase();
-    if (userLocale && i18n.language !== userLocale) {
-      i18n.changeLanguage(userLocale);
-    }
 
     if (boardGroupId === null) {
       getSettingsById({

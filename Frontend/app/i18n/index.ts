@@ -8,7 +8,7 @@ i18n
   .use(HttpBackend)
   .use(initReactI18next)
   .init({
-    supportedLngs: ["en", "nl"],
+    supportedLngs: ["en", "nl", "es"],
     nonExplicitSupportedLngs: true,
     load: "languageOnly",
     fallbackLng: "en",

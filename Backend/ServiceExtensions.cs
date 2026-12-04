@@ -360,6 +360,13 @@ internal static class ServiceExtensions
             recurringJobOptions
         );
 
+        recurringJobManager.AddOrUpdate<DirectoryOutboxWorker>(
+            DirectoryOutboxWorker.CommitteeYearSyncJobId,
+            worker => worker.ReconcileCommitteeGroupsAsync(),
+            DirectoryOutboxWorker.BuildCommitteeYearSyncCronExpression(db.Settings.Find("CommitteeCreationDate")?.Value),
+            recurringJobOptions
+        );
+
 
         return app;
     }

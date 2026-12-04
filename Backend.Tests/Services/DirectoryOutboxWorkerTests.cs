@@ -450,7 +450,7 @@ public class DirectoryOutboxWorkerTests
     }
 
     [Fact]
-    public async Task TryProcessNextTaskAsync_DiscardsTask_WhenMaxRetriesExceeded()
+    public async Task TryProcessNextTaskAsync_ContinuesRetryingWithOneHourCap_WhenRetryCountIsHigh()
     {
         using var db = new PostgresDbContext(_dbOptions);
         db.DirectoryOutboxTasks.Add(new DirectoryOutboxTask
@@ -458,7 +458,7 @@ public class DirectoryOutboxWorkerTests
             TaskType = DirectoryOutboxTaskType.AddMember,
             GroupEmail = "group@example.org",
             MemberEmail = "user@example.org",
-            RetryCount = 10
+            RetryCount = 20
         });
         await db.SaveChangesAsync();
 
@@ -468,10 +468,75 @@ public class DirectoryOutboxWorkerTests
         var provider = CreateServiceProvider(db);
         var worker = new DirectoryOutboxWorker(provider, _logger);
 
+        var before = DateTimeOffset.UtcNow;
         var processed = await worker.TryProcessNextTaskAsync(CancellationToken.None);
 
         Assert.True(processed);
+        var tasks = await db.DirectoryOutboxTasks.ToListAsync();
+        Assert.Single(tasks);
+        Assert.Equal(21, tasks[0].RetryCount);
+        Assert.InRange(tasks[0].NextAttemptAt, before.AddSeconds(3595), DateTimeOffset.UtcNow.AddSeconds(3605));
+    }
+
+    [Fact]
+    public async Task ReconcileCommitteeGroupsAsync_EnqueuesOnlyLinkedCommitteeGroups()
+    {
+        using var db = new PostgresDbContext(_dbOptions);
+        EnableDirectory(db);
+        db.Settings.AddRange(
+            new Setting { Name = "BoardGroupId", Value = "1" },
+            new Setting { Name = "CandidateBoardGroupId", Value = "2" }
+        );
+        db.Groups.AddRange(
+            new Group { Id = 1, Name = "Board", Type = GroupType.Committee, DirectoryGroupEmail = "board@example.org" },
+            new Group { Id = 2, Name = "Candidate Board", Type = GroupType.Committee, DirectoryGroupEmail = "kb@example.org" },
+            new Group { Id = 3, Name = "Activities Committee", Type = GroupType.Committee, DirectoryGroupEmail = "actie@example.org" },
+            new Group { Id = 4, Name = "IT Committee", Type = GroupType.Committee, DirectoryGroupEmail = "it@example.org" },
+            new Group { Id = 5, Name = "Unlinked Committee", Type = GroupType.Committee, DirectoryGroupEmail = null }
+        );
+        await db.SaveChangesAsync();
+
+        var provider = CreateServiceProvider(db);
+        var worker = new DirectoryOutboxWorker(provider, _logger);
+
+        await worker.ReconcileCommitteeGroupsAsync();
+
+        var tasks = await db.DirectoryOutboxTasks.ToListAsync();
+        Assert.Equal(2, tasks.Count);
+        Assert.All(tasks, t => Assert.Equal(DirectoryOutboxTaskType.ReconcileGroup, t.TaskType));
+        Assert.Contains(tasks, t => t.GroupEmail == "actie@example.org");
+        Assert.Contains(tasks, t => t.GroupEmail == "it@example.org");
+        Assert.DoesNotContain(tasks, t => t.GroupEmail == "board@example.org");
+        Assert.DoesNotContain(tasks, t => t.GroupEmail == "kb@example.org");
+    }
+
+    [Fact]
+    public async Task ReconcileCommitteeGroupsAsync_SkipsWhenDirectoryDisabled()
+    {
+        using var db = new PostgresDbContext(_dbOptions);
+        db.Groups.Add(new Group { Id = 3, Name = "Activities Committee", Type = GroupType.Committee, DirectoryGroupEmail = "actie@example.org" });
+        await db.SaveChangesAsync();
+
+        var provider = CreateServiceProvider(db, enabled: false);
+        var worker = new DirectoryOutboxWorker(provider, _logger);
+
+        await worker.ReconcileCommitteeGroupsAsync();
+
         Assert.Empty(await db.DirectoryOutboxTasks.ToListAsync());
+    }
+
+    [Theory]
+    [InlineData("08-01", "5 0 1 8 *")]
+    [InlineData("09-15", "5 0 15 9 *")]
+    [InlineData("02-29", "5 0 29 2 *")]
+    [InlineData(null, "5 0 1 8 *")]
+    [InlineData("", "5 0 1 8 *")]
+    [InlineData("invalid", "5 0 1 8 *")]
+    [InlineData("13-01", "5 0 1 8 *")]
+    [InlineData("02-31", "5 0 1 8 *")]
+    public void BuildCommitteeYearSyncCronExpression_ReturnsExpectedCron(string? settingValue, string expectedCron)
+    {
+        Assert.Equal(expectedCron, DirectoryOutboxWorker.BuildCommitteeYearSyncCronExpression(settingValue));
     }
 
     [Fact]

@@ -13,6 +13,7 @@ import {
   patchGroupsById,
   postGroupmemberships,
   postGroupsByIdGroupPicture,
+  postGroupsByIdSyncDirectory,
   type RoleAlias,
 } from "~/api";
 import { appendErrorMessage, getFriendlyErrorMessage } from "~/util/error.util";
@@ -26,6 +27,7 @@ export type EditGroupFormData = {
   DefaultGLAccount: string;
   DefaultCostCenter: string;
   DefaultCostUnit: string;
+  DirectoryGroupEmail?: string;
   Active: boolean;
 };
 
@@ -35,6 +37,7 @@ export type EditGroupFormData = {
 type LoadGroupArgs = {
   id: number | null;
   setFormData: React.Dispatch<React.SetStateAction<EditGroupFormData>>;
+  setSavedDirectoryGroupEmail?: (value: string) => void;
   setGroupPictureSrc: (value: string | null) => void;
   setRoleAliases: React.Dispatch<React.SetStateAction<RoleAlias[]>>;
   setLoading: (value: boolean) => void;
@@ -55,6 +58,7 @@ type LoadGroupArgs = {
 export const loadGroupData = async ({
   id,
   setFormData,
+  setSavedDirectoryGroupEmail,
   setGroupPictureSrc,
   setRoleAliases,
   setLoading,
@@ -68,6 +72,7 @@ export const loadGroupData = async ({
     if (groupResponse.error || !groupResponse.data)
       throw new Error("Failed to load group data");
 
+    const directoryGroupEmail = groupResponse.data.directoryGroupEmail ?? "";
     setFormData({
       Name: groupResponse.data.name,
       Type: groupResponse.data.type,
@@ -75,7 +80,9 @@ export const loadGroupData = async ({
       DefaultGLAccount: groupResponse.data.glAccountId ?? "",
       DefaultCostCenter: groupResponse.data.costCenterId ?? "",
       DefaultCostUnit: groupResponse.data.costUnitId ?? "",
+      DirectoryGroupEmail: directoryGroupEmail,
     });
+    setSavedDirectoryGroupEmail?.(directoryGroupEmail);
 
     const roleAliasesResponse = await getRolealiases();
     if (roleAliasesResponse.error || !roleAliasesResponse.data)
@@ -160,6 +167,7 @@ export const handleSaveGroup = async (
   id: number | null,
   formData: EditGroupFormData,
   setSaving: (saving: boolean) => void,
+  setSavedDirectoryGroupEmail?: (value: string) => void,
 ) => {
   if (!id) return;
 
@@ -168,15 +176,25 @@ export const handleSaveGroup = async (
     return;
   }
 
+  const normalizedDirectoryGroupEmail =
+    formData.DirectoryGroupEmail?.trim() || null;
+
   const saveProcess = async () => {
     try {
       setSaving(true);
 
-      const patchDoc = Object.keys(formData).map((key) => ({
-        op: "replace",
-        path: `/${key}`,
-        value: formData[key as keyof typeof formData],
-      }));
+      const patchDoc = Object.keys(formData).map((key) => {
+        const rawValue = formData[key as keyof typeof formData];
+        const value =
+          key === "DirectoryGroupEmail"
+            ? normalizedDirectoryGroupEmail
+            : rawValue;
+        return {
+          op: "replace",
+          path: `/${key}`,
+          value,
+        };
+      });
 
       const response = await patchGroupsById({
         path: { id },
@@ -186,6 +204,8 @@ export const handleSaveGroup = async (
       if (response.error) {
         throw response.error ?? new Error("Failed to save group data");
       }
+
+      setSavedDirectoryGroupEmail?.(normalizedDirectoryGroupEmail ?? "");
     } catch (err) {
       console.error("Failed to save group data:", err);
       throw err;
@@ -201,6 +221,38 @@ export const handleSaveGroup = async (
       error: (error) => appendErrorMessage(t("save_error"), error),
     })
     .finally(() => setSaving(false));
+};
+
+/**
+ * Triggers on-demand synchronization of the group's memberships with the external directory.
+ *
+ * @async
+ * @param {number | null} id - The ID of the group to synchronize.
+ * @param {Function} setSyncing - State setter for synchronization progress.
+ */
+export const handleSyncDirectoryGroup = async (
+  id: number | null,
+  setSyncing: (syncing: boolean) => void,
+) => {
+  if (!id) return;
+
+  try {
+    setSyncing(true);
+    const response = await postGroupsByIdSyncDirectory({
+      path: { id },
+    });
+
+    if (response.error) {
+      throw response.error ?? new Error("Failed to sync directory group");
+    }
+
+    toast.success(t("directory_sync_enqueued"));
+  } catch (err) {
+    console.error("Directory sync error:", err);
+    toast.error(appendErrorMessage(t("directory_sync_failed"), err));
+  } finally {
+    setSyncing(false);
+  }
 };
 
 /**

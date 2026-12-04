@@ -5,6 +5,7 @@ using Backend.Interfaces;
 using Backend.Services;
 using Backend.Services.AccountingToolServices;
 using Backend.Services.AuthServices;
+using Backend.Services.DirectoryServices;
 using Backend.Services.Domain;
 using Backend.Services.FileCompressServices;
 using Backend.Services.MailServices;
@@ -259,6 +260,23 @@ internal static class ServiceExtensions
             };
         });
 
+        // Directory Services
+        services.AddScoped<IDirectoryOptionsProvider, DirectoryOptionsProvider>();
+        services.AddScoped<DirectoryOptions>(sp => sp.GetRequiredService<IDirectoryOptionsProvider>().GetOptions());
+        services.AddScoped(sp => new GoogleWorkspaceDirectoryService(
+            sp.GetRequiredService<IDirectoryOptionsProvider>(),
+            sp.GetRequiredService<ILogger<GoogleWorkspaceDirectoryService>>()));
+        services.AddScoped<IDirectoryGroupSyncService>(sp =>
+        {
+            var options = sp.GetRequiredService<IDirectoryOptionsProvider>().GetOptions();
+
+            return options.Provider.ToUpperInvariant() switch
+            {
+                "GOOGLE" or "GOOGLEWORKSPACE" => sp.GetRequiredService<GoogleWorkspaceDirectoryService>(),
+                _ => throw new NotSupportedException($"Unsupported directory provider: '{options.Provider}'.")
+            };
+        });
+
         return services;
     }
 
@@ -289,6 +307,7 @@ internal static class ServiceExtensions
 
         services.AddScoped<INameChangedListener>(sp => sp.GetRequiredService<AbstractMailSubscriptionService>());
         services.AddScoped<IMailChangedListener>(sp => sp.GetRequiredService<AbstractMailSubscriptionService>());
+        services.AddScoped<IMailChangedListener, DirectoryMailChangedListener>();
 
         return services;
     }
@@ -302,6 +321,8 @@ internal static class ServiceExtensions
         services.AddHostedService<YearSettingsRefreshWorker>();
         services.AddSingleton<MailSubscriptionOutboxWorker>();
         services.AddHostedService(sp => sp.GetRequiredService<MailSubscriptionOutboxWorker>());
+        services.AddSingleton<DirectoryOutboxWorker>();
+        services.AddHostedService(sp => sp.GetRequiredService<DirectoryOutboxWorker>());
 
         services.AddScoped<IFileCompressService, FileCompressService>();
         services.AddScoped<IPaymentValidationService, PaymentValidationService>();
@@ -336,6 +357,13 @@ internal static class ServiceExtensions
             "annual-study-status-update",
             service => service.SendStudyStatusUpdateMails(),
             BuildYearlyMailCronExpression(db),
+            recurringJobOptions
+        );
+
+        recurringJobManager.AddOrUpdate<DirectoryOutboxWorker>(
+            DirectoryOutboxWorker.CommitteeYearSyncJobId,
+            worker => worker.ReconcileCommitteeGroupsAsync(),
+            DirectoryOutboxWorker.BuildCommitteeYearSyncCronExpression(db.Settings.Find("CommitteeCreationDate")?.Value),
             recurringJobOptions
         );
 

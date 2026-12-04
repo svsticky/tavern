@@ -17,7 +17,8 @@
 * **Personal Calendar Feeds:** Members subscribe to a private iCalendar feed that keeps the activities they are enrolled in up to date automatically.
 * **Secure Authentication:** Integrated single sign-on (SSO) and user lifecycle synchronization powered by Keycloak.
 * **Integrated Payments:** Smooth checkout experience for paid activities and annual memberships via Mollie API.
-* **Robust Background Workers:** Hangfire-managed transactional outbox workers syncing payments, mail subscriptions, and accounting tools.
+* **External Directory Sync:** Automated synchronization of active board and committee memberships with external directory groups (such as Google Workspace) via a transactional outbox.
+* **Robust Background Workers:** Hangfire-managed jobs and transactional outbox workers syncing authentication, directory groups, payments, mail subscriptions, and accounting tools.
 * **S3 File Storage:** Upload and manage profile pictures and group graphics securely on AWS S3 (mocked locally using LocalStack).
 
 ---

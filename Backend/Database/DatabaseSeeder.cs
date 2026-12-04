@@ -67,6 +67,13 @@ public class DatabaseSeeder(IServiceScopeFactory scopeFactory, ILogger<DatabaseS
         await EnsureSettingExists(db, "ListmonkUser", "");
         await EnsureSettingExists(db, "ListmonkApiKey", "");
 
+        await EnsureSettingExists(db, "DirectoryEnabled", "false");
+        await EnsureSettingExists(db, "DirectoryDryRun", "false");
+        await EnsureSettingExists(db, "DirectoryProvider", "GoogleWorkspace");
+        await EnsureSettingExists(db, "DirectoryGoogleWorkspaceImpersonatedAdminEmail", "");
+        await EnsureSettingExists(db, "DirectoryGoogleWorkspaceKeyPath", "");
+        await EnsureSettingExists(db, "DirectoryGoogleWorkspaceKeyJson", "");
+
         await EnsureSettingExists(db, "PaymentServiceFee", "0.39");
 
         await EnsureSettingExists(db, "PaymentServiceFeeGLAccount", "5007");

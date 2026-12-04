@@ -65,6 +65,7 @@ To avoid hard coupling to specific third-party SaaS APIs, Tavern encapsulates ex
 | **`AbstractMailService`** | Dispatching system emails and invoices | `MailgunService`<br/>`SMTPMailService` | `MAIL_SERVICE=MAILGUN`<br/>`MAIL_SERVICE=SMTP` |
 | **`IAccountingToolService`** | Syncing payments to bookkeeping ledgers | `ExactService` | `ACCOUNTING_SERVICE=EXACT` |
 | **`IMailSubscriptionService`** | Managing user newsletter subscription states | `MailChimpSubscriptionService` | `MAIL_SUBSCRIPTION_SERVICE=MAILCHIMP` |
+| **`IDirectoryGroupSyncService`** | Synchronizing active group memberships with external directory groups | `GoogleWorkspaceDirectoryService` | Database settings: `DirectoryEnabled`, `DirectoryProvider`, `DirectoryGoogleWorkspace*` |
 
 By structuring integrations this way, developers can easily write a new class (e.g. `Auth0APIService` or `StripePaymentService`) implementing the respective interface and register it inside `ServiceExtensions.cs` without having to change the core database models or controller routes.
 
@@ -110,6 +111,7 @@ By writing a record of the sync request into the database in the *same* transact
 ### Outbox Tasks & Workers:
 * **`AuthOutboxTask` / `AuthOutboxWorker`:** Synchronizes user registrations and updates with the configured `IAuthService`.
 * **`MailSubscriptionOutboxTask` / `MailSubscriptionOutboxWorker`:** Syncs user newsletter choices with the configured `IMailSubscriptionService`.
+* **`DirectoryOutboxTask` / `DirectoryOutboxWorker`:** Synchronizes active group memberships and member email changes with the configured `IDirectoryGroupSyncService`. See [Directory Synchronization](./DirectorySync) for full details.
 * **`AccountingToolOutboxTask` / `AccountingToolOutboxWorker`:** Exports payment and sales records to the configured `IAccountingToolService`.
 
 ---

@@ -21,6 +21,7 @@ import { FormSection } from "~/components/UI/Form/FormSection";
 import Input from "~/components/UI/Input";
 import { PageHeader } from "~/components/UI/PageHeader";
 import Select from "~/components/UI/Select";
+import TextArea from "~/components/UI/TextArea";
 import { getEnv } from "~/util/config.utils";
 import { appendErrorMessage } from "~/util/error.util";
 import {
@@ -1010,6 +1011,89 @@ export default function SettingsPage() {
                   <NoContentTile text={t("no_role_email_mappings")} />
                 )}
               </div>
+            </div>
+          </FormSection>
+
+          <FormSection title={t("directory_settings")} columns={2}>
+            <div className="flex flex-col gap-3">
+              <Checkbox
+                label={t("directory_enabled")}
+                checked={settings.DirectoryEnabled === "true"}
+                onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
+                  handleSettingsChange(
+                    "DirectoryEnabled",
+                    e.target.checked ? "true" : "false",
+                    setSettings,
+                  )
+                }
+              />
+              <Checkbox
+                label={t("directory_dry_run")}
+                checked={settings.DirectoryDryRun === "true"}
+                onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
+                  handleSettingsChange(
+                    "DirectoryDryRun",
+                    e.target.checked ? "true" : "false",
+                    setSettings,
+                  )
+                }
+              />
+            </div>
+            <Select
+              label={t("directory_provider")}
+              value={settings.DirectoryProvider || "GoogleWorkspace"}
+              onChange={(e) =>
+                handleSettingsChange(
+                  "DirectoryProvider",
+                  e.target.value,
+                  setSettings,
+                )
+              }
+              options={[
+                { value: "GoogleWorkspace", label: "Google Workspace" },
+              ]}
+            />
+            <Input
+              label={t("directory_admin_email")}
+              placeholder="admin-sync@example.org"
+              value={
+                settings.DirectoryGoogleWorkspaceImpersonatedAdminEmail || ""
+              }
+              onChange={(e) =>
+                handleSettingsChange(
+                  "DirectoryGoogleWorkspaceImpersonatedAdminEmail",
+                  e.target.value.trim(),
+                  setSettings,
+                )
+              }
+            />
+            <div className="col-span-1 md:col-span-2">
+              <TextArea
+                label={t("directory_key_json")}
+                placeholder='{"type": "service_account", ...}'
+                value={settings.DirectoryGoogleWorkspaceKeyJson || ""}
+                onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) =>
+                  handleSettingsChange(
+                    "DirectoryGoogleWorkspaceKeyJson",
+                    e.target.value,
+                    setSettings,
+                  )
+                }
+              />
+            </div>
+            <div className="col-span-1 md:col-span-2">
+              <Input
+                label={t("directory_key_path")}
+                placeholder="/secrets/google-sa.json"
+                value={settings.DirectoryGoogleWorkspaceKeyPath || ""}
+                onChange={(e) =>
+                  handleSettingsChange(
+                    "DirectoryGoogleWorkspaceKeyPath",
+                    e.target.value.trim(),
+                    setSettings,
+                  )
+                }
+              />
             </div>
           </FormSection>
 

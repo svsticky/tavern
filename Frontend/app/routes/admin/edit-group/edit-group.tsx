@@ -1,5 +1,5 @@
 import { t } from "i18next";
-import { PlusIcon } from "lucide-react";
+import { PlusIcon, RefreshCwIcon } from "lucide-react";
 import type React from "react";
 import { useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router";
@@ -30,6 +30,7 @@ import {
   handleGroupProfilePictureUpload,
   handleRoleAliasAdded,
   handleSaveGroup,
+  handleSyncDirectoryGroup,
   handleUpdateGroupRole,
   loadGroupData,
   loadGroupMemberships,
@@ -69,6 +70,8 @@ export default function EditGroupPage() {
   const [addRoleModalIsOpen, setAddRoleModalIsOpen] = useState(false);
   const [loadingMemberships, setLoadingMemberships] = useState(false);
   const [loadingChangeRole, setLoadingChangeRole] = useState(false);
+  const [syncing, setSyncing] = useState(false);
+  const [savedDirectoryGroupEmail, setSavedDirectoryGroupEmail] = useState("");
 
   const [formData, setFormData] = useState<EditGroupFormData>({
     Name: "",
@@ -76,11 +79,12 @@ export default function EditGroupPage() {
     DefaultGLAccount: "",
     DefaultCostCenter: "",
     DefaultCostUnit: "",
+    DirectoryGroupEmail: "",
     Active: false,
   });
 
   const navigate = useNavigate();
-  const { committeeCreationDate, boardGroupId } = useApp();
+  const { committeeCreationDate, boardGroupId, directoryEnabled } = useApp();
 
   const maxYear = getCommitteeYear(committeeCreationDate);
 
@@ -181,6 +185,7 @@ export default function EditGroupPage() {
     const cleanupPromise = loadGroupData({
       id,
       setFormData,
+      setSavedDirectoryGroupEmail,
       setGroupPictureSrc,
       setRoleAliases,
       setLoading,
@@ -278,6 +283,40 @@ export default function EditGroupPage() {
                 setFormData({ ...formData, DefaultCostUnit: e.target.value })
               }
             />
+            {directoryEnabled && (
+              <div className="flex flex-col gap-2">
+                <Input
+                  label={t("directory_group_email")}
+                  value={formData.DirectoryGroupEmail}
+                  placeholder="committee@example.org"
+                  onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
+                    setFormData({
+                      ...formData,
+                      DirectoryGroupEmail: e.target.value,
+                    })
+                  }
+                />
+                {savedDirectoryGroupEmail && (
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    className="w-fit text-xs flex items-center gap-1.5"
+                    onClick={() => handleSyncDirectoryGroup(id, setSyncing)}
+                    disabled={
+                      syncing ||
+                      loading ||
+                      (formData.DirectoryGroupEmail?.trim() ?? "") !==
+                        savedDirectoryGroupEmail
+                    }
+                  >
+                    <RefreshCwIcon
+                      className={`w-3.5 h-3.5 ${syncing ? "animate-spin" : ""}`}
+                    />
+                    {t("sync_directory_group")}
+                  </Button>
+                )}
+              </div>
+            )}
             <Input
               label={t("active")}
               type="checkbox"
@@ -290,7 +329,14 @@ export default function EditGroupPage() {
           </FormSection>
 
           <Button
-            onClick={() => handleSaveGroup(id, formData, setSaving)}
+            onClick={() =>
+              handleSaveGroup(
+                id,
+                formData,
+                setSaving,
+                setSavedDirectoryGroupEmail,
+              )
+            }
             disabled={saving}
           >
             {saving ? t("saving") : t("save")}

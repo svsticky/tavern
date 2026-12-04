@@ -8,6 +8,7 @@ using Backend.Controllers;
 using Backend.Controllers.DTOs;
 using Backend.Interfaces;
 using Backend.Models.Domain;
+using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.JsonPatch;
@@ -407,5 +408,37 @@ public class GroupsControllerTests
 
         // Act & Assert
         await Assert.ThrowsAsync<Exception>(() => _controller.PutGroup(1, dto, CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task SyncDirectory_Success_ReturnsAccepted()
+    {
+        // Act
+        var result = await _controller.SyncDirectory(1, CancellationToken.None);
+
+        // Assert
+        Assert.IsType<AcceptedResult>(result);
+        await _serviceMock.Received(1).SyncDirectoryGroupAsync(1, _userId, Arg.Any<CancellationToken>());
+    }
+
+    [Theory]
+    [InlineData("valid-commissie@svsticky.nl", true)]
+    [InlineData("invalid-commissie@localhost", false)]
+    [InlineData("not-an-email", false)]
+    [InlineData(null, true)]
+    public void GroupUpdateDTO_DirectoryGroupEmail_Validation(string? email, bool isValid)
+    {
+        var dto = new GroupUpdateDTO
+        {
+            Name = "Group",
+            Active = true,
+            Type = GroupType.Committee,
+            DirectoryGroupEmail = email
+        };
+        var context = new ValidationContext(dto);
+        var results = new List<ValidationResult>();
+        var valid = Validator.TryValidateObject(dto, context, results, true);
+
+        Assert.Equal(isValid, valid);
     }
 }

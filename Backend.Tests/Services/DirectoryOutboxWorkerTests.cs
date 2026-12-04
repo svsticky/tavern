@@ -8,7 +8,6 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
-using Microsoft.Extensions.Options;
 using NSubstitute;
 using Xunit;
 
@@ -33,76 +32,135 @@ public class DirectoryOutboxWorkerTests
 
     private ServiceProvider CreateServiceProvider(PostgresDbContext db, bool enabled = true)
     {
+        var optionsProvider = Substitute.For<IDirectoryOptionsProvider>();
+        optionsProvider.GetOptions().Returns(new DirectoryOptions { Enabled = enabled });
+
         var services = new ServiceCollection();
         services.AddSingleton(db);
         services.AddSingleton(_syncService);
-        services.AddSingleton<IOptions<DirectoryOptions>>(Options.Create(new DirectoryOptions { Enabled = enabled }));
+        services.AddSingleton(optionsProvider);
         return services.BuildServiceProvider();
     }
 
+    private static void EnableDirectory(PostgresDbContext db)
+    {
+        db.Settings.Add(new Setting { Name = "DirectoryEnabled", Value = "true" });
+        db.SaveChanges();
+    }
+
     [Fact]
-    public async Task EnqueueAddMemberTask_SavesTaskToDatabase()
+    public async Task EnqueueAddMemberTask_SavesTaskToDatabase_WhenEnabled()
     {
         using var db = new PostgresDbContext(_dbOptions);
+        EnableDirectory(db);
         var provider = CreateServiceProvider(db);
         var worker = new DirectoryOutboxWorker(provider, _logger);
 
-        worker.EnqueueAddMemberTask("test-commissie@svsticky.nl", "member@svsticky.nl", db);
+        worker.EnqueueAddMemberTask("test-committee@example.org", "member@example.org", db);
 
         var tasks = await db.DirectoryOutboxTasks.ToListAsync();
         Assert.Single(tasks);
         Assert.Equal(DirectoryOutboxTaskType.AddMember, tasks[0].TaskType);
-        Assert.Equal("test-commissie@svsticky.nl", tasks[0].GroupEmail);
-        Assert.Equal("member@svsticky.nl", tasks[0].MemberEmail);
+        Assert.Equal("test-committee@example.org", tasks[0].GroupEmail);
+        Assert.Equal("member@example.org", tasks[0].MemberEmail);
         Assert.Equal(0, tasks[0].RetryCount);
     }
 
     [Fact]
-    public async Task EnqueueRemoveMemberTask_SavesTaskToDatabase()
+    public async Task EnqueueTasks_DoNotSave_WhenDirectoryDisabled()
     {
         using var db = new PostgresDbContext(_dbOptions);
+        var provider = CreateServiceProvider(db, enabled: false);
+        var worker = new DirectoryOutboxWorker(provider, _logger);
+
+        worker.EnqueueAddMemberTask("group@example.org", "member@example.org", db);
+        worker.EnqueueRemoveMemberTask("group@example.org", "member@example.org", db);
+        worker.EnqueueMigrateMemberEmailTask("group@example.org", "old@example.org", "new@example.org", db);
+        worker.EnqueueReconcileGroupTask("group@example.org", db);
+
+        Assert.Empty(await db.DirectoryOutboxTasks.ToListAsync());
+    }
+
+    [Fact]
+    public async Task EnqueueRemoveMemberTask_SavesTaskToDatabase_WhenEnabled()
+    {
+        using var db = new PostgresDbContext(_dbOptions);
+        EnableDirectory(db);
         var provider = CreateServiceProvider(db);
         var worker = new DirectoryOutboxWorker(provider, _logger);
 
-        worker.EnqueueRemoveMemberTask("test-commissie@svsticky.nl", "member@svsticky.nl", db);
+        worker.EnqueueRemoveMemberTask("test-committee@example.org", "member@example.org", db);
 
         var tasks = await db.DirectoryOutboxTasks.ToListAsync();
         Assert.Single(tasks);
         Assert.Equal(DirectoryOutboxTaskType.RemoveMember, tasks[0].TaskType);
-        Assert.Equal("test-commissie@svsticky.nl", tasks[0].GroupEmail);
-        Assert.Equal("member@svsticky.nl", tasks[0].MemberEmail);
+        Assert.Equal("test-committee@example.org", tasks[0].GroupEmail);
+        Assert.Equal("member@example.org", tasks[0].MemberEmail);
     }
 
     [Fact]
-    public async Task EnqueueMigrateMemberEmailTask_SavesTaskToDatabase()
+    public async Task EnqueueRemoveMemberFromActiveGroupsTask_EnqueuesOnlyForActiveLinkedGroups()
     {
         using var db = new PostgresDbContext(_dbOptions);
+        EnableDirectory(db);
+        uint currentYear = YearUtils.GetCommitteeYear();
+        var memberId = Guid.NewGuid();
+
+        var activeGroup = new Group { Id = 1, Name = "Active", Type = GroupType.Committee, DirectoryGroupEmail = "active@example.org" };
+        var pastGroup = new Group { Id = 2, Name = "Past", Type = GroupType.Committee, DirectoryGroupEmail = "past@example.org" };
+        var unlinkedGroup = new Group { Id = 3, Name = "Unlinked", Type = GroupType.Committee, DirectoryGroupEmail = null };
+        db.Groups.AddRange(activeGroup, pastGroup, unlinkedGroup);
+        db.GroupMemberships.AddRange(
+            new GroupMembership { GroupId = 1, MemberId = memberId, MembershipYear = currentYear },
+            new GroupMembership { GroupId = 2, MemberId = memberId, MembershipYear = currentYear - 1 },
+            new GroupMembership { GroupId = 3, MemberId = memberId, MembershipYear = currentYear }
+        );
+        await db.SaveChangesAsync();
+
         var provider = CreateServiceProvider(db);
         var worker = new DirectoryOutboxWorker(provider, _logger);
 
-        worker.EnqueueMigrateMemberEmailTask("test-commissie@svsticky.nl", "old@svsticky.nl", "new@svsticky.nl", db);
+        worker.EnqueueRemoveMemberFromActiveGroupsTask(memberId, "member@example.org", db);
+
+        var tasks = await db.DirectoryOutboxTasks.ToListAsync();
+        Assert.Single(tasks);
+        Assert.Equal(DirectoryOutboxTaskType.RemoveMember, tasks[0].TaskType);
+        Assert.Equal("active@example.org", tasks[0].GroupEmail);
+        Assert.Equal("member@example.org", tasks[0].MemberEmail);
+    }
+
+    [Fact]
+    public async Task EnqueueMigrateMemberEmailTask_SavesTaskToDatabase_WhenEnabled()
+    {
+        using var db = new PostgresDbContext(_dbOptions);
+        EnableDirectory(db);
+        var provider = CreateServiceProvider(db);
+        var worker = new DirectoryOutboxWorker(provider, _logger);
+
+        worker.EnqueueMigrateMemberEmailTask("test-committee@example.org", "old@example.org", "new@example.org", db);
 
         var tasks = await db.DirectoryOutboxTasks.ToListAsync();
         Assert.Single(tasks);
         Assert.Equal(DirectoryOutboxTaskType.MigrateEmail, tasks[0].TaskType);
-        Assert.Equal("test-commissie@svsticky.nl", tasks[0].GroupEmail);
-        Assert.Equal("old@svsticky.nl", tasks[0].OldMemberEmail);
-        Assert.Equal("new@svsticky.nl", tasks[0].MemberEmail);
+        Assert.Equal("test-committee@example.org", tasks[0].GroupEmail);
+        Assert.Equal("old@example.org", tasks[0].OldMemberEmail);
+        Assert.Equal("new@example.org", tasks[0].MemberEmail);
     }
 
     [Fact]
-    public async Task EnqueueReconcileGroupTask_SavesTaskToDatabase()
+    public async Task EnqueueReconcileGroupTask_SavesTaskToDatabase_WhenEnabled()
     {
         using var db = new PostgresDbContext(_dbOptions);
+        EnableDirectory(db);
         var provider = CreateServiceProvider(db);
         var worker = new DirectoryOutboxWorker(provider, _logger);
 
-        worker.EnqueueReconcileGroupTask("test-commissie@svsticky.nl", db);
+        worker.EnqueueReconcileGroupTask("test-committee@example.org", db);
 
         var tasks = await db.DirectoryOutboxTasks.ToListAsync();
         Assert.Single(tasks);
         Assert.Equal(DirectoryOutboxTaskType.ReconcileGroup, tasks[0].TaskType);
-        Assert.Equal("test-commissie@svsticky.nl", tasks[0].GroupEmail);
+        Assert.Equal("test-committee@example.org", tasks[0].GroupEmail);
     }
 
     [Fact]
@@ -124,8 +182,8 @@ public class DirectoryOutboxWorkerTests
         db.DirectoryOutboxTasks.Add(new DirectoryOutboxTask
         {
             TaskType = DirectoryOutboxTaskType.AddMember,
-            GroupEmail = "group@svsticky.nl",
-            MemberEmail = "user@svsticky.nl",
+            GroupEmail = "group@example.org",
+            MemberEmail = "user@example.org",
             NextAttemptAt = DateTimeOffset.UtcNow.AddMinutes(10)
         });
         await db.SaveChangesAsync();
@@ -140,14 +198,50 @@ public class DirectoryOutboxWorkerTests
     }
 
     [Fact]
+    public async Task TryProcessNextTaskAsync_DoesNotBlockOnBackedOffOlderTask()
+    {
+        using var db = new PostgresDbContext(_dbOptions);
+        db.DirectoryOutboxTasks.AddRange(
+            new DirectoryOutboxTask
+            {
+                TaskType = DirectoryOutboxTaskType.AddMember,
+                GroupEmail = "broken@example.org",
+                MemberEmail = "user1@example.org",
+                CreatedAt = DateTimeOffset.UtcNow.AddMinutes(-10),
+                NextAttemptAt = DateTimeOffset.UtcNow.AddMinutes(30),
+                RetryCount = 3
+            },
+            new DirectoryOutboxTask
+            {
+                TaskType = DirectoryOutboxTaskType.AddMember,
+                GroupEmail = "healthy@example.org",
+                MemberEmail = "user2@example.org",
+                CreatedAt = DateTimeOffset.UtcNow.AddMinutes(-1),
+                NextAttemptAt = DateTimeOffset.UtcNow.AddSeconds(-1),
+                RetryCount = 0
+            });
+        await db.SaveChangesAsync();
+
+        var provider = CreateServiceProvider(db);
+        var worker = new DirectoryOutboxWorker(provider, _logger);
+
+        var processed = await worker.TryProcessNextTaskAsync(CancellationToken.None);
+
+        Assert.True(processed);
+        await _syncService.Received(1).AddMemberAsync("healthy@example.org", "user2@example.org", Arg.Any<CancellationToken>());
+        var remaining = await db.DirectoryOutboxTasks.SingleAsync();
+        Assert.Equal("broken@example.org", remaining.GroupEmail);
+    }
+
+    [Fact]
     public async Task TryProcessNextTaskAsync_ProcessesAddMemberSuccessfully()
     {
         using var db = new PostgresDbContext(_dbOptions);
         db.DirectoryOutboxTasks.Add(new DirectoryOutboxTask
         {
             TaskType = DirectoryOutboxTaskType.AddMember,
-            GroupEmail = "group@svsticky.nl",
-            MemberEmail = "user@svsticky.nl"
+            GroupEmail = "group@example.org",
+            MemberEmail = "user@example.org"
         });
         await db.SaveChangesAsync();
 
@@ -157,7 +251,7 @@ public class DirectoryOutboxWorkerTests
         var processed = await worker.TryProcessNextTaskAsync(CancellationToken.None);
 
         Assert.True(processed);
-        await _syncService.Received(1).AddMemberAsync("group@svsticky.nl", "user@svsticky.nl", Arg.Any<CancellationToken>());
+        await _syncService.Received(1).AddMemberAsync("group@example.org", "user@example.org", Arg.Any<CancellationToken>());
         Assert.Empty(await db.DirectoryOutboxTasks.ToListAsync());
     }
 
@@ -168,8 +262,8 @@ public class DirectoryOutboxWorkerTests
         db.DirectoryOutboxTasks.Add(new DirectoryOutboxTask
         {
             TaskType = DirectoryOutboxTaskType.RemoveMember,
-            GroupEmail = "group@svsticky.nl",
-            MemberEmail = "user@svsticky.nl"
+            GroupEmail = "group@example.org",
+            MemberEmail = "user@example.org"
         });
         await db.SaveChangesAsync();
 
@@ -179,7 +273,7 @@ public class DirectoryOutboxWorkerTests
         var processed = await worker.TryProcessNextTaskAsync(CancellationToken.None);
 
         Assert.True(processed);
-        await _syncService.Received(1).RemoveMemberAsync("group@svsticky.nl", "user@svsticky.nl", Arg.Any<CancellationToken>());
+        await _syncService.Received(1).RemoveMemberAsync("group@example.org", "user@example.org", Arg.Any<CancellationToken>());
         Assert.Empty(await db.DirectoryOutboxTasks.ToListAsync());
     }
 
@@ -190,9 +284,9 @@ public class DirectoryOutboxWorkerTests
         db.DirectoryOutboxTasks.Add(new DirectoryOutboxTask
         {
             TaskType = DirectoryOutboxTaskType.MigrateEmail,
-            GroupEmail = "group@svsticky.nl",
-            OldMemberEmail = "old@svsticky.nl",
-            MemberEmail = "new@svsticky.nl"
+            GroupEmail = "group@example.org",
+            OldMemberEmail = "old@example.org",
+            MemberEmail = "new@example.org"
         });
         await db.SaveChangesAsync();
 
@@ -202,8 +296,8 @@ public class DirectoryOutboxWorkerTests
         var processed = await worker.TryProcessNextTaskAsync(CancellationToken.None);
 
         Assert.True(processed);
-        await _syncService.Received(1).RemoveMemberAsync("group@svsticky.nl", "old@svsticky.nl", Arg.Any<CancellationToken>());
-        await _syncService.Received(1).AddMemberAsync("group@svsticky.nl", "new@svsticky.nl", Arg.Any<CancellationToken>());
+        await _syncService.Received(1).RemoveMemberAsync("group@example.org", "old@example.org", Arg.Any<CancellationToken>());
+        await _syncService.Received(1).AddMemberAsync("group@example.org", "new@example.org", Arg.Any<CancellationToken>());
         Assert.Empty(await db.DirectoryOutboxTasks.ToListAsync());
     }
 
@@ -220,7 +314,7 @@ public class DirectoryOutboxWorkerTests
             FirstName = "Override",
             LastName = "User",
             Email = "koala@example.com",
-            DirectoryEmailOverride = "override@svsticky.nl",
+            DirectoryEmailOverride = "override@example.org",
             StudentNumber = "s6001",
             PhoneNumber = "0612345678",
             Street = "Street",
@@ -235,7 +329,7 @@ public class DirectoryOutboxWorkerTests
             Id = groupId,
             Name = "Active Committee 2",
             Type = GroupType.Committee,
-            DirectoryGroupEmail = "active2-commissie@svsticky.nl",
+            DirectoryGroupEmail = "active2-committee@example.org",
             GroupMemberships =
             [
                 new GroupMembership
@@ -252,7 +346,7 @@ public class DirectoryOutboxWorkerTests
         db.DirectoryOutboxTasks.Add(new DirectoryOutboxTask
         {
             TaskType = DirectoryOutboxTaskType.ReconcileGroup,
-            GroupEmail = "active2-commissie@svsticky.nl"
+            GroupEmail = "active2-committee@example.org"
         });
         await db.SaveChangesAsync();
 
@@ -263,9 +357,33 @@ public class DirectoryOutboxWorkerTests
 
         Assert.True(processed);
         await _syncService.Received(1).ReconcileGroupAsync(
-            "active2-commissie@svsticky.nl",
-            Arg.Is<IReadOnlyCollection<string>>(emails => emails.Count == 1 && emails.Contains("override@svsticky.nl") && !emails.Contains("koala@example.com")),
+            "active2-committee@example.org",
+            Arg.Is<IReadOnlyCollection<string>>(emails => emails.Count == 1 && emails.Contains("override@example.org") && !emails.Contains("koala@example.com")),
             Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task TryProcessNextTaskAsync_DiscardsTask_OnNonRetriableException()
+    {
+        using var db = new PostgresDbContext(_dbOptions);
+        db.DirectoryOutboxTasks.Add(new DirectoryOutboxTask
+        {
+            TaskType = DirectoryOutboxTaskType.AddMember,
+            GroupEmail = "nonexistent@example.org",
+            MemberEmail = "user@example.org"
+        });
+        await db.SaveChangesAsync();
+
+        _syncService.When(s => s.AddMemberAsync("nonexistent@example.org", "user@example.org", Arg.Any<CancellationToken>()))
+            .Do(_ => throw new NonRetriableDirectoryException("Group not found"));
+
+        var provider = CreateServiceProvider(db);
+        var worker = new DirectoryOutboxWorker(provider, _logger);
+
+        var processed = await worker.TryProcessNextTaskAsync(CancellationToken.None);
+
+        Assert.True(processed);
+        Assert.Empty(await db.DirectoryOutboxTasks.ToListAsync());
     }
 
     [Fact]
@@ -275,13 +393,13 @@ public class DirectoryOutboxWorkerTests
         db.DirectoryOutboxTasks.Add(new DirectoryOutboxTask
         {
             TaskType = DirectoryOutboxTaskType.AddMember,
-            GroupEmail = "group@svsticky.nl",
-            MemberEmail = "user@svsticky.nl",
+            GroupEmail = "group@example.org",
+            MemberEmail = "user@example.org",
             RetryCount = 0
         });
         await db.SaveChangesAsync();
 
-        _syncService.When(s => s.AddMemberAsync("group@svsticky.nl", "user@svsticky.nl", Arg.Any<CancellationToken>()))
+        _syncService.When(s => s.AddMemberAsync("group@example.org", "user@example.org", Arg.Any<CancellationToken>()))
             .Do(_ => throw new HttpRequestException("Network failure"));
 
         var provider = CreateServiceProvider(db);
@@ -296,6 +414,31 @@ public class DirectoryOutboxWorkerTests
     }
 
     [Fact]
+    public async Task TryProcessNextTaskAsync_DiscardsTask_WhenMaxRetriesExceeded()
+    {
+        using var db = new PostgresDbContext(_dbOptions);
+        db.DirectoryOutboxTasks.Add(new DirectoryOutboxTask
+        {
+            TaskType = DirectoryOutboxTaskType.AddMember,
+            GroupEmail = "group@example.org",
+            MemberEmail = "user@example.org",
+            RetryCount = 10
+        });
+        await db.SaveChangesAsync();
+
+        _syncService.When(s => s.AddMemberAsync("group@example.org", "user@example.org", Arg.Any<CancellationToken>()))
+            .Do(_ => throw new HttpRequestException("Persistent failure"));
+
+        var provider = CreateServiceProvider(db);
+        var worker = new DirectoryOutboxWorker(provider, _logger);
+
+        var processed = await worker.TryProcessNextTaskAsync(CancellationToken.None);
+
+        Assert.True(processed);
+        Assert.Empty(await db.DirectoryOutboxTasks.ToListAsync());
+    }
+
+    [Fact]
     public async Task TryProcessNextTaskAsync_ProcessesReconcileGroupSuccessfully()
     {
         using var db = new PostgresDbContext(_dbOptions);
@@ -303,7 +446,7 @@ public class DirectoryOutboxWorkerTests
         var member1 = new Member
         {
             Id = Guid.NewGuid(),
-            Email = "member1@svsticky.nl",
+            Email = "member1@example.org",
             StudentNumber = "s1234567",
             FirstName = "First",
             LastName = "One",
@@ -316,7 +459,7 @@ public class DirectoryOutboxWorkerTests
         var member2 = new Member
         {
             Id = Guid.NewGuid(),
-            Email = "member2@svsticky.nl",
+            Email = "member2@example.org",
             StudentNumber = "s1234568",
             FirstName = "Second",
             LastName = "Two",
@@ -328,13 +471,13 @@ public class DirectoryOutboxWorkerTests
         };
         db.Members.AddRange(member1, member2);
 
-        var currentCommitteeYear = Backend.Utils.DateTime.YearUtils.GetCommitteeYear();
+        var currentCommitteeYear = YearUtils.GetCommitteeYear();
         var group = new Group
         {
             Id = groupId,
             Name = "Active Committee",
             Type = GroupType.Committee,
-            DirectoryGroupEmail = "active-commissie@svsticky.nl",
+            DirectoryGroupEmail = "active-committee@example.org",
             GroupMemberships =
             [
                 new GroupMembership
@@ -349,7 +492,7 @@ public class DirectoryOutboxWorkerTests
                     GroupId = groupId,
                     MemberId = member2.Id,
                     Member = member2,
-                    MembershipYear = currentCommitteeYear - 1 // old year
+                    MembershipYear = currentCommitteeYear - 1
                 }
             ]
         };
@@ -358,7 +501,7 @@ public class DirectoryOutboxWorkerTests
         db.DirectoryOutboxTasks.Add(new DirectoryOutboxTask
         {
             TaskType = DirectoryOutboxTaskType.ReconcileGroup,
-            GroupEmail = "active-commissie@svsticky.nl"
+            GroupEmail = "active-committee@example.org"
         });
         await db.SaveChangesAsync();
 
@@ -369,8 +512,8 @@ public class DirectoryOutboxWorkerTests
 
         Assert.True(processed);
         await _syncService.Received(1).ReconcileGroupAsync(
-            "active-commissie@svsticky.nl",
-            Arg.Is<IReadOnlyCollection<string>>(emails => emails.Count == 1 && emails.Contains("member1@svsticky.nl")),
+            "active-committee@example.org",
+            Arg.Is<IReadOnlyCollection<string>>(emails => emails.Count == 1 && emails.Contains("member1@example.org")),
             Arg.Any<CancellationToken>());
         Assert.Empty(await db.DirectoryOutboxTasks.ToListAsync());
     }
@@ -382,8 +525,8 @@ public class DirectoryOutboxWorkerTests
         db.DirectoryOutboxTasks.Add(new DirectoryOutboxTask
         {
             TaskType = DirectoryOutboxTaskType.AddMember,
-            GroupEmail = "group@svsticky.nl",
-            MemberEmail = "user@svsticky.nl"
+            GroupEmail = "group@example.org",
+            MemberEmail = "user@example.org"
         });
         await db.SaveChangesAsync();
 

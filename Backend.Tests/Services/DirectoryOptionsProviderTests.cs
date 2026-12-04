@@ -41,8 +41,7 @@ public class DirectoryOptionsProviderTests : IDisposable
         Assert.False(options.Enabled);
         Assert.False(options.DryRun);
         Assert.Equal("GoogleWorkspace", options.Provider);
-        Assert.Equal("stickyutrecht.nl", options.GoogleWorkspace.Domain);
-        Assert.Equal("admin-sync@stickyutrecht.nl", options.GoogleWorkspace.ImpersonatedAdminEmail);
+        Assert.Equal(string.Empty, options.GoogleWorkspace.ImpersonatedAdminEmail);
         Assert.Null(options.GoogleWorkspace.ServiceAccountKeyJson);
         Assert.Null(options.GoogleWorkspace.ServiceAccountKeyPath);
     }
@@ -54,7 +53,6 @@ public class DirectoryOptionsProviderTests : IDisposable
             new Setting { Name = "DirectoryEnabled", Value = "true" },
             new Setting { Name = "DirectoryDryRun", Value = "true" },
             new Setting { Name = "DirectoryProvider", Value = "GoogleWorkspace" },
-            new Setting { Name = "DirectoryGoogleWorkspaceDomain", Value = "example.com" },
             new Setting { Name = "DirectoryGoogleWorkspaceImpersonatedAdminEmail", Value = "admin@example.com" },
             new Setting { Name = "DirectoryGoogleWorkspaceKeyJson", Value = "{\"key\": \"secret\"}" },
             new Setting { Name = "DirectoryGoogleWorkspaceKeyPath", Value = "/path/to/key.json" }
@@ -67,7 +65,6 @@ public class DirectoryOptionsProviderTests : IDisposable
         Assert.True(options.Enabled);
         Assert.True(options.DryRun);
         Assert.Equal("GoogleWorkspace", options.Provider);
-        Assert.Equal("example.com", options.GoogleWorkspace.Domain);
         Assert.Equal("admin@example.com", options.GoogleWorkspace.ImpersonatedAdminEmail);
         Assert.Equal("{\"key\": \"secret\"}", options.GoogleWorkspace.ServiceAccountKeyJson);
         Assert.Equal("/path/to/key.json", options.GoogleWorkspace.ServiceAccountKeyPath);

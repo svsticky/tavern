@@ -35,12 +35,6 @@ public class DirectoryOptionsProvider(PostgresDbContext db) : IDirectoryOptionsP
             options.Provider = provider;
         }
 
-        if (settings.TryGetValue("DirectoryGoogleWorkspaceDomain", out var domain) &&
-            !string.IsNullOrWhiteSpace(domain))
-        {
-            options.GoogleWorkspace.Domain = domain;
-        }
-
         if (settings.TryGetValue("DirectoryGoogleWorkspaceImpersonatedAdminEmail", out var adminEmail) &&
             !string.IsNullOrWhiteSpace(adminEmail))
         {

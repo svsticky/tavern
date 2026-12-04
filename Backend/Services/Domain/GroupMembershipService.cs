@@ -209,12 +209,14 @@ public class GroupMembershipService : IGroupMembershipService
 
         var membership = await _db.GroupMemberships
             .Include(g => g.Member)
+            .Include(g => g.Group)
             .FirstOrDefaultAsync(g => g.Id == id, cancellationToken);
 
         if (membership == null)
             throw new KeyNotFoundException();
 
         var oldMemberId = membership.MemberId;
+        var oldMembershipYear = membership.MembershipYear;
 
         using var transaction = await _db.Database.BeginTransactionAsync(cancellationToken);
 
@@ -239,6 +241,22 @@ public class GroupMembershipService : IGroupMembershipService
                 if (oldMember != null)
                 {
                     _authOutboxWorker.EnqueueTask(AuthTaskType.Sync, oldMember.Id, _db);
+                }
+            }
+
+            if (oldMembershipYear != membership.MembershipYear &&
+                membership.Group != null &&
+                !string.IsNullOrWhiteSpace(membership.Group.DirectoryGroupEmail) &&
+                !string.IsNullOrWhiteSpace(membership.Member?.GetDirectoryEmail()))
+            {
+                uint currentYear = YearUtils.GetCurrentYearForGroup(_db, membership.GroupId);
+                if (oldMembershipYear == currentYear && membership.MembershipYear != currentYear)
+                {
+                    _directoryOutboxWorker.EnqueueRemoveMemberTask(membership.Group.DirectoryGroupEmail, membership.Member.GetDirectoryEmail(), _db);
+                }
+                else if (oldMembershipYear != currentYear && membership.MembershipYear == currentYear)
+                {
+                    _directoryOutboxWorker.EnqueueAddMemberTask(membership.Group.DirectoryGroupEmail, membership.Member.GetDirectoryEmail(), _db);
                 }
             }
 

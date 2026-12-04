@@ -32,16 +32,6 @@ public interface IDirectoryGroupSyncService
     string ProviderName { get; }
 
     /// <summary>
-    /// Ensures that the specified group exists in the external directory, creating it if missing.
-    /// </summary>
-    /// <param name="email">The group email address.</param>
-    /// <param name="name">The human-readable name of the group.</param>
-    /// <param name="description">An optional description of the group.</param>
-    /// <param name="ct">The cancellation token.</param>
-    /// <returns><c>true</c> if the group was ensured/created; <c>false</c> if skipped or failed.</returns>
-    Task<bool> EnsureGroupExistsAsync(string email, string name, string? description = null, CancellationToken ct = default);
-
-    /// <summary>
     /// Adds a member email address to an external directory group.
     /// </summary>
     /// <param name="groupEmail">The directory group email address.</param>

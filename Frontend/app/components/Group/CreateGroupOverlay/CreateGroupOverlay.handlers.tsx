@@ -42,7 +42,12 @@ export const resetCreateGroupForm = (
   setFormData: React.Dispatch<React.SetStateAction<CreateGroupFormData>>,
   setImagePreview: (preview: string | null) => void,
 ) => {
-  setFormData({ name: "", type: "Committee", directoryGroupEmail: "", groupPicture: null });
+  setFormData({
+    name: "",
+    type: "Committee",
+    directoryGroupEmail: "",
+    groupPicture: null,
+  });
   setImagePreview(null);
 };
 
@@ -87,7 +92,8 @@ export const handleCreateGroupSubmit = ({
         body: {
           Name: formData.name,
           Type: formData.type as GroupType,
-          DirectoryGroupEmail: formData.directoryGroupEmail || undefined,
+          DirectoryGroupEmail:
+            formData.directoryGroupEmail?.trim() || undefined,
           GroupPicture: formData.groupPicture,
         },
       });

@@ -106,7 +106,7 @@ export default function CreateGroupOverlay({
         <Input
           label={t("directory_group_email")}
           value={formData.directoryGroupEmail}
-          placeholder="commissie@stickyutrecht.nl"
+          placeholder="committee@example.org"
           onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
             setFormData({ ...formData, directoryGroupEmail: e.target.value })
           }

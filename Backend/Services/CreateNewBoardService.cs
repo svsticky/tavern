@@ -87,6 +87,12 @@ public class CreateNewBoardService(IServiceScopeFactory serviceScopeFactory) : I
                 directoryOutboxWorker.EnqueueReconcileGroupTask(boardGroup.DirectoryGroupEmail, db);
             }
 
+            var candidateBoardGroup = await db.Groups.FindAsync([candidateBoardGroupId]);
+            if (candidateBoardGroup != null && !string.IsNullOrWhiteSpace(candidateBoardGroup.DirectoryGroupEmail) && directoryOutboxWorker != null)
+            {
+                directoryOutboxWorker.EnqueueReconcileGroupTask(candidateBoardGroup.DirectoryGroupEmail, db);
+            }
+
             // Reset Gratie and Begunstiger status for all active members upon board rotation.
             var specialMembers = await db.Members
                 .Where(m => m.Gratie || m.Begunstiger)

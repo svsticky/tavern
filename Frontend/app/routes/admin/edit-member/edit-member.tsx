@@ -226,7 +226,7 @@ export default function EditMemberPage() {
               <Input
                 label={t("directory_email_override")}
                 type="email"
-                placeholder="naam@stickyutrecht.nl"
+                placeholder="name@example.org"
                 value={formData.directoryEmailOverride}
                 onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
                   setFormData({

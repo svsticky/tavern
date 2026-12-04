@@ -37,6 +37,7 @@ export type EditGroupFormData = {
 type LoadGroupArgs = {
   id: number | null;
   setFormData: React.Dispatch<React.SetStateAction<EditGroupFormData>>;
+  setSavedDirectoryGroupEmail?: (value: string) => void;
   setGroupPictureSrc: (value: string | null) => void;
   setRoleAliases: React.Dispatch<React.SetStateAction<RoleAlias[]>>;
   setLoading: (value: boolean) => void;
@@ -57,6 +58,7 @@ type LoadGroupArgs = {
 export const loadGroupData = async ({
   id,
   setFormData,
+  setSavedDirectoryGroupEmail,
   setGroupPictureSrc,
   setRoleAliases,
   setLoading,
@@ -70,6 +72,7 @@ export const loadGroupData = async ({
     if (groupResponse.error || !groupResponse.data)
       throw new Error("Failed to load group data");
 
+    const directoryGroupEmail = groupResponse.data.directoryGroupEmail ?? "";
     setFormData({
       Name: groupResponse.data.name,
       Type: groupResponse.data.type,
@@ -77,8 +80,9 @@ export const loadGroupData = async ({
       DefaultGLAccount: groupResponse.data.glAccountId ?? "",
       DefaultCostCenter: groupResponse.data.costCenterId ?? "",
       DefaultCostUnit: groupResponse.data.costUnitId ?? "",
-      DirectoryGroupEmail: groupResponse.data.directoryGroupEmail ?? "",
+      DirectoryGroupEmail: directoryGroupEmail,
     });
+    setSavedDirectoryGroupEmail?.(directoryGroupEmail);
 
     const roleAliasesResponse = await getRolealiases();
     if (roleAliasesResponse.error || !roleAliasesResponse.data)
@@ -163,6 +167,7 @@ export const handleSaveGroup = async (
   id: number | null,
   formData: EditGroupFormData,
   setSaving: (saving: boolean) => void,
+  setSavedDirectoryGroupEmail?: (value: string) => void,
 ) => {
   if (!id) return;
 
@@ -171,15 +176,25 @@ export const handleSaveGroup = async (
     return;
   }
 
+  const normalizedDirectoryGroupEmail =
+    formData.DirectoryGroupEmail?.trim() || null;
+
   const saveProcess = async () => {
     try {
       setSaving(true);
 
-      const patchDoc = Object.keys(formData).map((key) => ({
-        op: "replace",
-        path: `/${key}`,
-        value: formData[key as keyof typeof formData],
-      }));
+      const patchDoc = Object.keys(formData).map((key) => {
+        const rawValue = formData[key as keyof typeof formData];
+        const value =
+          key === "DirectoryGroupEmail"
+            ? normalizedDirectoryGroupEmail
+            : rawValue;
+        return {
+          op: "replace",
+          path: `/${key}`,
+          value,
+        };
+      });
 
       const response = await patchGroupsById({
         path: { id },
@@ -189,6 +204,8 @@ export const handleSaveGroup = async (
       if (response.error) {
         throw response.error ?? new Error("Failed to save group data");
       }
+
+      setSavedDirectoryGroupEmail?.(normalizedDirectoryGroupEmail ?? "");
     } catch (err) {
       console.error("Failed to save group data:", err);
       throw err;

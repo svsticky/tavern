@@ -220,7 +220,6 @@
   "directory_enabled": "Enable directory synchronization",
   "directory_dry_run": "Dry run",
   "directory_provider": "Directory provider",
-  "directory_domain": "Domain name",
   "directory_admin_email": "Impersonated admin email",
   "directory_key_json": "Google Service Account Key (JSON)",
   "directory_key_path": "Google Service Account Key Path (optional)",

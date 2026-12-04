@@ -4,8 +4,6 @@ using Google.Apis.Admin.Directory.directory_v1;
 using Google.Apis.Admin.Directory.directory_v1.Data;
 using Google.Apis.Auth.OAuth2;
 using Google.Apis.Services;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Options;
 using Polly;
 using Polly.Retry;
 using System.Net;
@@ -15,11 +13,12 @@ namespace Backend.Services.DirectoryServices;
 /// <summary>
 /// Google Workspace implementation of <see cref="IDirectoryGroupSyncService"/> using the Google Admin Directory API v1.
 /// </summary>
-public class GoogleWorkspaceDirectoryService : IDirectoryGroupSyncService
+public class GoogleWorkspaceDirectoryService : IDirectoryGroupSyncService, IDisposable
 {
     private readonly DirectoryOptions _options;
     private readonly ILogger<GoogleWorkspaceDirectoryService> _logger;
     private DirectoryService? _directoryService;
+    private bool _ownsDirectoryService;
     private readonly ResiliencePipeline _retryPipeline;
 
     /// <inheritdoc />
@@ -41,20 +40,6 @@ public class GoogleWorkspaceDirectoryService : IDirectoryGroupSyncService
     }
 
     /// <summary>
-    /// Initializes a new instance of <see cref="GoogleWorkspaceDirectoryService"/> using IOptions.
-    /// </summary>
-    /// <param name="options">Directory configuration options.</param>
-    /// <param name="logger">Logger instance.</param>
-    /// <param name="directoryService">Optional pre-configured DirectoryService instance (primarily for testing).</param>
-    public GoogleWorkspaceDirectoryService(
-        IOptions<DirectoryOptions> options,
-        ILogger<GoogleWorkspaceDirectoryService> logger,
-        DirectoryService? directoryService = null)
-        : this(options.Value, logger, directoryService)
-    {
-    }
-
-    /// <summary>
     /// Initializes a new instance of <see cref="GoogleWorkspaceDirectoryService"/> directly with options.
     /// </summary>
     /// <param name="options">Directory configuration options.</param>
@@ -68,6 +53,7 @@ public class GoogleWorkspaceDirectoryService : IDirectoryGroupSyncService
         _options = options;
         _logger = logger;
         _directoryService = directoryService;
+        _ownsDirectoryService = false;
 
         _retryPipeline = new ResiliencePipelineBuilder()
             .AddRetry(new RetryStrategyOptions
@@ -81,52 +67,6 @@ public class GoogleWorkspaceDirectoryService : IDirectoryGroupSyncService
                 BackoffType = DelayBackoffType.Exponential
             })
             .Build();
-    }
-
-    /// <inheritdoc />
-    public async Task<bool> EnsureGroupExistsAsync(string email, string name, string? description = null, CancellationToken ct = default)
-    {
-        if (!_options.Enabled)
-        {
-            _logger.LogInformation("Directory sync is disabled; skipping EnsureGroupExists for {Email}.", email);
-            return false;
-        }
-
-        var service = GetOrCreateDirectoryService();
-
-        try
-        {
-            await _retryPipeline.ExecuteAsync(async state =>
-            {
-                return await service.Groups.Get(email).ExecuteAsync(state);
-            }, ct);
-
-            return true;
-        }
-        catch (GoogleApiException ex) when (ex.HttpStatusCode == HttpStatusCode.NotFound)
-        {
-            if (_options.DryRun)
-            {
-                _logger.LogInformation("[DryRun] Would create Google Workspace group {Email} ({Name}).", email, name);
-                return false;
-            }
-
-            _logger.LogInformation("Creating missing Google Workspace group {Email} ({Name}).", email, name);
-
-            var newGroup = new Google.Apis.Admin.Directory.directory_v1.Data.Group
-            {
-                Email = email,
-                Name = name,
-                Description = description ?? $"Managed by Tavern for {name}"
-            };
-
-            await _retryPipeline.ExecuteAsync(async state =>
-            {
-                return await service.Groups.Insert(newGroup).ExecuteAsync(state);
-            }, ct);
-
-            return true;
-        }
     }
 
     /// <inheritdoc />
@@ -166,6 +106,12 @@ public class GoogleWorkspaceDirectoryService : IDirectoryGroupSyncService
         {
             _logger.LogInformation("Member {MemberEmail} is already in Google Workspace group {GroupEmail}; skipping.", memberEmail, groupEmail);
         }
+        catch (GoogleApiException ex) when (ex.HttpStatusCode == HttpStatusCode.BadRequest ||
+                                            ex.HttpStatusCode == HttpStatusCode.NotFound)
+        {
+            throw new NonRetriableDirectoryException(
+                $"Cannot add member {memberEmail} to Google Workspace group {groupEmail} ({ex.HttpStatusCode}).", ex);
+        }
     }
 
     /// <inheritdoc />
@@ -199,6 +145,11 @@ public class GoogleWorkspaceDirectoryService : IDirectoryGroupSyncService
         {
             _logger.LogInformation("Member {MemberEmail} not found in Google Workspace group {GroupEmail}; skipping removal.", memberEmail, groupEmail);
         }
+        catch (GoogleApiException ex) when (ex.HttpStatusCode == HttpStatusCode.BadRequest)
+        {
+            throw new NonRetriableDirectoryException(
+                $"Cannot remove member {memberEmail} from Google Workspace group {groupEmail} ({ex.HttpStatusCode}).", ex);
+        }
     }
 
     /// <inheritdoc />
@@ -216,23 +167,32 @@ public class GoogleWorkspaceDirectoryService : IDirectoryGroupSyncService
         var existingMembers = new List<Member>();
         string? pageToken = null;
 
-        do
+        try
         {
-            var listRequest = service.Members.List(groupEmail);
-            listRequest.PageToken = pageToken;
-
-            var response = await _retryPipeline.ExecuteAsync(async state =>
+            do
             {
-                return await listRequest.ExecuteAsync(state);
-            }, ct);
+                var listRequest = service.Members.List(groupEmail);
+                listRequest.PageToken = pageToken;
 
-            if (response.MembersValue != null)
-            {
-                existingMembers.AddRange(response.MembersValue);
-            }
+                var response = await _retryPipeline.ExecuteAsync(async state =>
+                {
+                    return await listRequest.ExecuteAsync(state);
+                }, ct);
 
-            pageToken = response.NextPageToken;
-        } while (!string.IsNullOrEmpty(pageToken));
+                if (response.MembersValue != null)
+                {
+                    existingMembers.AddRange(response.MembersValue);
+                }
+
+                pageToken = response.NextPageToken;
+            } while (!string.IsNullOrEmpty(pageToken));
+        }
+        catch (GoogleApiException ex) when (ex.HttpStatusCode == HttpStatusCode.BadRequest ||
+                                            ex.HttpStatusCode == HttpStatusCode.NotFound)
+        {
+            throw new NonRetriableDirectoryException(
+                $"Cannot reconcile Google Workspace group {groupEmail} ({ex.HttpStatusCode}).", ex);
+        }
 
         // 2. Identify owners and current members (owners are protected and never removed)
         var ownerEmails = existingMembers
@@ -325,7 +285,19 @@ public class GoogleWorkspaceDirectoryService : IDirectoryGroupSyncService
             HttpClientInitializer = credential,
             ApplicationName = "Tavern"
         });
+        _ownsDirectoryService = true;
 
         return _directoryService;
+    }
+
+    /// <inheritdoc />
+    public void Dispose()
+    {
+        if (_ownsDirectoryService)
+        {
+            _directoryService?.Dispose();
+            _directoryService = null;
+            _ownsDirectoryService = false;
+        }
     }
 }

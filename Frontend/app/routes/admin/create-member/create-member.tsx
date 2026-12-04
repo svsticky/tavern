@@ -134,7 +134,7 @@ export default function CreateBegunstigerPage() {
               label={t("directory_email_override")}
               name="directoryEmailOverride"
               type="email"
-              placeholder="naam@stickyutrecht.nl"
+              placeholder="name@example.org"
               value={formData.directoryEmailOverride}
               onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
                 handleCreateBegunstigerInputChange(e, setFormData)

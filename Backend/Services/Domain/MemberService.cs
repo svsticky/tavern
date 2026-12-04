@@ -174,11 +174,14 @@ namespace Backend.Services.Domain
 
                 // Anonymize member PII while retaining foreign keys and financial history
                 var oldEmail = member.Email;
+                var oldDirectoryEmail = member.GetDirectoryEmail();
 
                 mailSubscriptionOutboxWorker.EnqueueDeleteTask(oldEmail, db);
+                directoryOutboxWorker?.EnqueueRemoveMemberFromActiveGroupsTask(member.Id, oldDirectoryEmail, db);
                 member.FirstName = "Deleted";
                 member.LastName = "Member";
                 member.Email = $"deleted-{member.Id}@deleted.local";
+                member.DirectoryEmailOverride = null;
                 member.StudentNumber = $"DELETED-{member.Id}";
                 member.PhoneNumber = "0000000000";
                 member.ParentPhoneNumber = null;
@@ -265,6 +268,7 @@ namespace Backend.Services.Domain
             try
             {
                 patchDoc.ApplyTo(member);
+                member.DirectoryEmailOverride = NormalizeOptionalEmail(member.DirectoryEmailOverride);
                 StateValidator.Validate(member);
 
                 // Always sync to Keycloak, not just when the name changed.
@@ -585,7 +589,7 @@ namespace Backend.Services.Domain
                 RegisteredOn = DateTimeOffset.UtcNow,
                 StudyEnrollments = new List<StudyEnrollment>(),
                 Begunstiger = dto.Begunstiger != null ? dto.Begunstiger.Value : false,
-                DirectoryEmailOverride = dto.DirectoryEmailOverride
+                DirectoryEmailOverride = NormalizeOptionalEmail(dto.DirectoryEmailOverride)
             };
         }
 
@@ -633,8 +637,11 @@ namespace Backend.Services.Domain
             member.EreLid = dto.EreLid;
             member.Begunstiger = dto.Begunstiger;
             member.Suspended = dto.Suspended;
-            member.DirectoryEmailOverride = dto.DirectoryEmailOverride;
+            member.DirectoryEmailOverride = NormalizeOptionalEmail(dto.DirectoryEmailOverride);
         }
+
+        private static string? NormalizeOptionalEmail(string? email) =>
+            string.IsNullOrWhiteSpace(email) ? null : email.Trim();
 
         private void AddStudyEnrollments(Guid memberId, IEnumerable<PostStudyEnrollmentDTO> studyEnrollments)
         {

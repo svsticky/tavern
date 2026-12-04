@@ -1,4 +1,7 @@
+using Backend.Database;
+using Backend.Models.Domain;
 using Backend.Utils.DateTime;
+using Microsoft.EntityFrameworkCore;
 
 namespace Backend.Tests.Utils;
 
@@ -176,5 +179,33 @@ public class FinancialYearUtilsTests
         var yearStart = YearUtils.GetYearStartUtc(2026, "03-01");
 
         Assert.Equal(new DateTimeOffset(2026, 2, 28, 23, 0, 0, TimeSpan.Zero), yearStart);
+    }
+
+    [Fact]
+    public void GetCurrentYearForGroup_UsesBoardYearForBoardAndCandidateBoard_AndCommitteeYearOtherwise()
+    {
+        var options = new DbContextOptionsBuilder<PostgresDbContext>()
+            .UseInMemoryDatabase(databaseName: Guid.NewGuid().ToString())
+            .Options;
+
+        using var db = new PostgresDbContext(options);
+        uint committeeYear = YearUtils.GetCommitteeYear();
+        uint boardYear = committeeYear - 1;
+
+        db.Settings.AddRange(
+            new Setting { Name = "BoardGroupId", Value = "1" },
+            new Setting { Name = "CandidateBoardGroupId", Value = "2" }
+        );
+        db.GroupMemberships.Add(new GroupMembership
+        {
+            GroupId = 1,
+            MemberId = Guid.NewGuid(),
+            MembershipYear = boardYear
+        });
+        db.SaveChanges();
+
+        Assert.Equal(boardYear, YearUtils.GetCurrentYearForGroup(db, 1));
+        Assert.Equal(boardYear, YearUtils.GetCurrentYearForGroup(db, 2));
+        Assert.Equal(committeeYear, YearUtils.GetCurrentYearForGroup(db, 3));
     }
 }

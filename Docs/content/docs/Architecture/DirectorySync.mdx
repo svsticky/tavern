@@ -76,7 +76,7 @@ All directory settings are seeded by `DatabaseSeeder` and managed from the **Adm
 
 ## Synchronization Triggers
 
-Only memberships belonging to the group's **active year** (`YearUtils.GetCurrentYearForGroup`: board year for the configured `BoardGroupId`, committee year for all other groups) are synchronized.
+Only memberships belonging to the group's **active year** (`YearUtils.GetCurrentYearForGroup`: board year for the configured `BoardGroupId` and `CandidateBoardGroupId`, committee year for all other groups) are synchronized.
 
 | Event | Enqueued Task | Source |
 | :--- | :--- | :--- |

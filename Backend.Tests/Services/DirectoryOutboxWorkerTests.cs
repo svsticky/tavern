@@ -130,6 +130,42 @@ public class DirectoryOutboxWorkerTests
     }
 
     [Fact]
+    public async Task EnqueueRemoveMemberFromActiveGroupsTask_UsesBoardYearForBoardAndCandidateBoardGroups()
+    {
+        using var db = new PostgresDbContext(_dbOptions);
+        EnableDirectory(db);
+        uint committeeYear = YearUtils.GetCommitteeYear();
+        uint boardYear = committeeYear - 1;
+        var memberId = Guid.NewGuid();
+
+        db.Settings.AddRange(
+            new Setting { Name = "BoardGroupId", Value = "1" },
+            new Setting { Name = "CandidateBoardGroupId", Value = "2" }
+        );
+
+        var boardGroup = new Group { Id = 1, Name = "Board", Type = GroupType.Committee, DirectoryGroupEmail = "board@example.org" };
+        var candidateBoardGroup = new Group { Id = 2, Name = "Candidate Board", Type = GroupType.Committee, DirectoryGroupEmail = "kb@example.org" };
+        var committeeGroup = new Group { Id = 3, Name = "Committee", Type = GroupType.Committee, DirectoryGroupEmail = "committee@example.org" };
+        db.Groups.AddRange(boardGroup, candidateBoardGroup, committeeGroup);
+        db.GroupMemberships.AddRange(
+            new GroupMembership { GroupId = 1, MemberId = memberId, MembershipYear = boardYear },
+            new GroupMembership { GroupId = 2, MemberId = memberId, MembershipYear = boardYear },
+            new GroupMembership { GroupId = 3, MemberId = memberId, MembershipYear = boardYear }
+        );
+        await db.SaveChangesAsync();
+
+        var provider = CreateServiceProvider(db);
+        var worker = new DirectoryOutboxWorker(provider, _logger);
+
+        worker.EnqueueRemoveMemberFromActiveGroupsTask(memberId, "member@example.org", db);
+
+        var tasks = await db.DirectoryOutboxTasks.ToListAsync();
+        Assert.Equal(2, tasks.Count);
+        Assert.Contains(tasks, t => t.GroupEmail == "board@example.org" && t.TaskType == DirectoryOutboxTaskType.RemoveMember);
+        Assert.Contains(tasks, t => t.GroupEmail == "kb@example.org" && t.TaskType == DirectoryOutboxTaskType.RemoveMember);
+    }
+
+    [Fact]
     public async Task EnqueueMigrateMemberEmailTask_SavesTaskToDatabase_WhenEnabled()
     {
         using var db = new PostgresDbContext(_dbOptions);

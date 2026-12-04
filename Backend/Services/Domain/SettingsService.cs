@@ -100,22 +100,9 @@ public class SettingsService : ISettingsService
     {
         _permissionService.EnsureBoardOrCandidateBoardMember(userId);
         _logger.LogInformation("Updating setting {SettingName} by user {UserId}.", name, userId);
-        var setting = await _db.Settings.FindAsync(new object[] { name }, ct);
+        var setting = await GetSettingOrThrow(name, ct);
 
-        if (setting == null)
-        {
-            setting = new Setting
-            {
-                Name = name,
-                Value = value
-            };
-            _db.Settings.Add(setting);
-        }
-        else
-        {
-            setting.Value = value;
-        }
-
+        setting.Value = value;
         await _db.SaveChangesAsync(ct);
 
         if (name.Equals("FinancialYearStartDate", StringComparison.OrdinalIgnoreCase))
@@ -153,23 +140,13 @@ public class SettingsService : ISettingsService
     {
         _permissionService.EnsureBoardOrCandidateBoardMember(userId);
         _logger.LogInformation("Patching setting {SettingName} by user {UserId}.", name, userId);
+        var setting = await GetSettingOrThrow(name, ct);
 
         if (patchDoc == null)
             throw new ArgumentException("Patch document is null");
 
         if (patchDoc.Operations.Any(op => op.path.Equals("/name", StringComparison.OrdinalIgnoreCase)))
             throw new ArgumentException("Cannot modify Name field.");
-
-        var setting = await _db.Settings.FindAsync(new object[] { name }, ct);
-        if (setting == null)
-        {
-            setting = new Setting
-            {
-                Name = name,
-                Value = string.Empty
-            };
-            _db.Settings.Add(setting);
-        }
 
         patchDoc.ApplyTo(setting);
 

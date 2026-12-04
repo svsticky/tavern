@@ -91,7 +91,7 @@ public class GroupService : IGroupService
             {
                 Name = dto.Name,
                 Type = dto.Type,
-                DirectoryGroupEmail = dto.DirectoryGroupEmail
+                DirectoryGroupEmail = NormalizeOptionalEmail(dto.DirectoryGroupEmail)
             };
 
             if (dto.GroupPicture != null)
@@ -102,11 +102,6 @@ public class GroupService : IGroupService
             StateValidator.Validate(group);
 
             _db.Groups.Add(group);
-
-            if (!string.IsNullOrWhiteSpace(group.DirectoryGroupEmail))
-            {
-                _directoryOutboxWorker.EnqueueReconcileGroupTask(group.DirectoryGroupEmail, _db);
-            }
 
             await _db.SaveChangesAsync(cancellationToken);
 
@@ -186,6 +181,7 @@ public class GroupService : IGroupService
         var oldDirectoryEmail = group.DirectoryGroupEmail;
 
         patchDoc.ApplyTo(group);
+        group.DirectoryGroupEmail = NormalizeOptionalEmail(group.DirectoryGroupEmail);
 
         StateValidator.Validate(group);
 
@@ -214,7 +210,7 @@ public class GroupService : IGroupService
         group.Name = dto.Name;
         group.Active = dto.Active;
         group.Type = dto.Type;
-        group.DirectoryGroupEmail = dto.DirectoryGroupEmail;
+        group.DirectoryGroupEmail = NormalizeOptionalEmail(dto.DirectoryGroupEmail);
 
         StateValidator.Validate(group);
 
@@ -234,13 +230,17 @@ public class GroupService : IGroupService
         _logger.LogInformation("Enqueuing directory sync for group {GroupId} by user {UserId}.", groupId, userId);
 
         var group = await GetGroupOrThrow(groupId, cancellationToken);
+        if (!DirectoryOutboxWorker.IsDirectoryEnabled(_db))
+        {
+            throw new InvalidOperationException("Directory synchronization is not enabled.");
+        }
+
         if (string.IsNullOrWhiteSpace(group.DirectoryGroupEmail))
         {
             throw new InvalidOperationException("Group does not have a linked directory group email.");
         }
 
         _directoryOutboxWorker.EnqueueReconcileGroupTask(group.DirectoryGroupEmail, _db);
-        await _db.SaveChangesAsync(cancellationToken);
     }
 
     /// <inheritdoc />
@@ -320,6 +320,9 @@ public class GroupService : IGroupService
 
         throw new KeyNotFoundException();
     }
+
+    private static string? NormalizeOptionalEmail(string? email) =>
+        string.IsNullOrWhiteSpace(email) ? null : email.Trim();
 
     private static void ValidateGroupPicture(IFormFile? image)
     {

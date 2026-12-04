@@ -1,8 +1,6 @@
 using Backend.Database;
 using Backend.Interfaces;
 using Backend.Services.OutboxWorkers;
-using Backend.Utils.DateTime;
-using Microsoft.EntityFrameworkCore;
 
 namespace Backend.Services.DirectoryServices;
 

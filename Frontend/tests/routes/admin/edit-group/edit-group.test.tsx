@@ -8,6 +8,7 @@ const {
   loadGroupData,
   loadGroupMemberships,
   handleSaveGroup,
+  handleSyncDirectoryGroup,
   handleGroupProfilePictureUpload,
   handleDeleteGroupEnrollment,
   handleAddGroupEnrollment,
@@ -19,6 +20,7 @@ const {
   }),
   loadGroupMemberships: vi.fn(),
   handleSaveGroup: vi.fn(),
+  handleSyncDirectoryGroup: vi.fn(),
   handleGroupProfilePictureUpload: vi.fn(),
   handleDeleteGroupEnrollment: vi.fn(),
   handleAddGroupEnrollment: vi.fn(),
@@ -30,6 +32,7 @@ vi.mock("~/routes/admin/edit-group/edit-group.handlers", () => ({
   loadGroupData,
   loadGroupMemberships,
   handleSaveGroup,
+  handleSyncDirectoryGroup,
   handleGroupProfilePictureUpload,
   handleDeleteGroupEnrollment,
   handleAddGroupEnrollment,
@@ -176,6 +179,7 @@ describe("EditGroupPage", () => {
     expect(handleSaveGroup).toHaveBeenCalledWith(
       1,
       expect.any(Object),
+      expect.any(Function),
       expect.any(Function),
     );
   });

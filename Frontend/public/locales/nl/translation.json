@@ -221,7 +221,6 @@
   "directory_enabled": "Directory-synchronisatie inschakelen",
   "directory_dry_run": "Proefdraaien (dry-run)",
   "directory_provider": "Directory provider",
-  "directory_domain": "Domeinnaam",
   "directory_admin_email": "Beheerdersaccount e-mail",
   "directory_key_json": "Google Service Account Key (JSON)",
   "directory_key_path": "Google Service Account Bestandspad (optioneel)",
@@ -700,6 +699,5 @@
   "statistics_activity_distribution_subtitle": "Hoeveel leden in {{year}} naar 1, 2, 3 of meer activiteiten gingen. Leden die naar geen enkele activiteit gingen, staan er niet in.",
   "statistics_activities_count_one": "{{count}} activiteit",
   "statistics_activities_count_other": "{{count}} activiteiten",
-  "statistics_activities_range": "{{from}} tot en met {{to}} activiteiten",
-  "cannot_save_settings_missing_fields": "Kan instellingen niet opslaan omdat de volgende verplichte velden ontbreken"
+  "statistics_activities_range": "{{from}} tot en met {{to}} activiteiten"
 }

@@ -553,4 +553,125 @@ public class GroupServiceTests : IDisposable
         await Assert.ThrowsAsync<KeyNotFoundException>(() =>
             _service.GetCandidateBoardGroupId(CancellationToken.None));
     }
+
+    [Fact]
+    public async Task CreateGroup_WithDirectoryGroupEmail_NormalizesAndDoesNotReconcile()
+    {
+        var dto = new PostGroupDTO
+        {
+            Name = "Sync Committee",
+            Type = GroupType.Committee,
+            DirectoryGroupEmail = "  committee@example.org  ",
+            GroupPicture = null!
+        };
+
+        var result = await _service.CreateGroup(dto, _userId, CancellationToken.None);
+
+        Assert.Equal("committee@example.org", result.DirectoryGroupEmail);
+        _directoryOutboxWorker.DidNotReceiveWithAnyArgs().EnqueueReconcileGroupTask(default!, default!);
+    }
+
+    [Fact]
+    public async Task CreateGroup_WithBlankDirectoryGroupEmail_NormalizesToNull()
+    {
+        var dto = new PostGroupDTO
+        {
+            Name = "Blank Email Committee",
+            Type = GroupType.Committee,
+            DirectoryGroupEmail = "   ",
+            GroupPicture = null!
+        };
+
+        var result = await _service.CreateGroup(dto, _userId, CancellationToken.None);
+
+        Assert.Null(result.DirectoryGroupEmail);
+    }
+
+    [Fact]
+    public async Task PatchGroup_DirectoryGroupEmailChanged_EnqueuesReconcile_AndBlankNormalizesToNull()
+    {
+        var group = new Group { Id = 10, Name = "Committee", Type = GroupType.Committee };
+        _db.Groups.Add(group);
+        await _db.SaveChangesAsync();
+
+        var setEmailPatch = new JsonPatchDocument<Group>();
+        setEmailPatch.Replace(g => g.DirectoryGroupEmail, "committee@example.org");
+        await _service.PatchGroup(10, _userId, setEmailPatch, CancellationToken.None);
+
+        _directoryOutboxWorker.Received(1).EnqueueReconcileGroupTask("committee@example.org", _db);
+
+        var clearEmailPatch = new JsonPatchDocument<Group>();
+        clearEmailPatch.Replace(g => g.DirectoryGroupEmail, "   ");
+        await _service.PatchGroup(10, _userId, clearEmailPatch, CancellationToken.None);
+
+        _db.ChangeTracker.Clear();
+        var updated = await _db.Groups.FindAsync(10u);
+        Assert.NotNull(updated);
+        Assert.Null(updated.DirectoryGroupEmail);
+    }
+
+    [Fact]
+    public async Task UpdateGroup_DirectoryGroupEmailChanged_EnqueuesReconcile_AndBlankNormalizesToNull()
+    {
+        var group = new Group { Id = 11, Name = "Committee", Type = GroupType.Committee };
+        _db.Groups.Add(group);
+        await _db.SaveChangesAsync();
+
+        await _service.UpdateGroup(11, _userId, new GroupUpdateDTO
+        {
+            Name = "Committee",
+            Active = true,
+            Type = GroupType.Committee,
+            DirectoryGroupEmail = " committee@example.org "
+        }, CancellationToken.None);
+
+        _directoryOutboxWorker.Received(1).EnqueueReconcileGroupTask("committee@example.org", _db);
+
+        await _service.UpdateGroup(11, _userId, new GroupUpdateDTO
+        {
+            Name = "Committee",
+            Active = true,
+            Type = GroupType.Committee,
+            DirectoryGroupEmail = ""
+        }, CancellationToken.None);
+
+        _db.ChangeTracker.Clear();
+        var updated = await _db.Groups.FindAsync(11u);
+        Assert.NotNull(updated);
+        Assert.Null(updated.DirectoryGroupEmail);
+    }
+
+    [Fact]
+    public async Task SyncDirectoryGroupAsync_EnabledAndLinked_EnqueuesReconcile()
+    {
+        _db.Settings.Add(new Setting { Name = "DirectoryEnabled", Value = "true" });
+        _db.Groups.Add(new Group { Id = 12, Name = "Committee", Type = GroupType.Committee, DirectoryGroupEmail = "committee@example.org" });
+        await _db.SaveChangesAsync();
+
+        await _service.SyncDirectoryGroupAsync(12, _userId, CancellationToken.None);
+
+        _directoryOutboxWorker.Received(1).EnqueueReconcileGroupTask("committee@example.org", _db);
+    }
+
+    [Fact]
+    public async Task SyncDirectoryGroupAsync_Disabled_ThrowsInvalidOperationException()
+    {
+        _db.Settings.Add(new Setting { Name = "DirectoryEnabled", Value = "false" });
+        _db.Groups.Add(new Group { Id = 13, Name = "Committee", Type = GroupType.Committee, DirectoryGroupEmail = "committee@example.org" });
+        await _db.SaveChangesAsync();
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            _service.SyncDirectoryGroupAsync(13, _userId, CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task SyncDirectoryGroupAsync_WithoutLinkedEmail_ThrowsInvalidOperationException()
+    {
+        _db.Settings.Add(new Setting { Name = "DirectoryEnabled", Value = "true" });
+        _db.Groups.Add(new Group { Id = 14, Name = "Committee", Type = GroupType.Committee, DirectoryGroupEmail = null });
+        await _db.SaveChangesAsync();
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            _service.SyncDirectoryGroupAsync(14, _userId, CancellationToken.None));
+    }
 }

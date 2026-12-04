@@ -68,6 +68,8 @@ public class ExceptionHandlingMiddleware
                 {
                     "IX_Members_Email" => "An account with this email address already exists.",
                     "IX_Members_StudentNumber" => "An account with this student number already exists.",
+                    "IX_Members_DirectoryEmailOverride" => "A member with this directory email override already exists.",
+                    "IX_Groups_DirectoryGroupEmail" => "A group with this directory email already exists.",
                     _ => "A record with the same value already exists."
                 };
                 break;

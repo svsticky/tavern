@@ -45,20 +45,22 @@ public class DirectoryMailChangedListenerTests : IDisposable
     [Fact]
     public void OnMailChanged_DoesNothing_WhenEmailIsSame()
     {
-        _listener.OnMailChanged(Guid.NewGuid(), "same@svsticky.nl", "same@svsticky.nl", _db);
+        _listener.OnMailChanged(Guid.NewGuid(), "same@example.org", "same@example.org", _db);
 
         _outboxWorker.DidNotReceiveWithAnyArgs().EnqueueMigrateMemberEmailTask(default!, default!, default!, default!);
     }
 
     [Fact]
-    public void OnMailChanged_EnqueuesMigrateTask_ForActiveGroupMemberships()
+    public void OnMailChanged_EnqueuesMigrateTask_ForActiveGroupMemberships_WhenDirectoryEnabled()
     {
         var memberId = Guid.NewGuid();
         var currentYear = YearUtils.GetCommitteeYear();
 
-        var group1 = new Group { Id = 10, Name = "Webcie", Active = true, DirectoryGroupEmail = "webcie@svsticky.nl" };
-        var group2 = new Group { Id = 20, Name = "Social", Active = true, DirectoryGroupEmail = null }; // no directory email
-        var group3 = new Group { Id = 30, Name = "Bar", Active = true, DirectoryGroupEmail = "bar@svsticky.nl" };
+        _db.Settings.Add(new Setting { Name = "DirectoryEnabled", Value = "true" });
+
+        var group1 = new Group { Id = 10, Name = "Webcie", Active = true, DirectoryGroupEmail = "webcie@example.org" };
+        var group2 = new Group { Id = 20, Name = "Social", Active = true, DirectoryGroupEmail = null };
+        var group3 = new Group { Id = 30, Name = "Bar", Active = true, DirectoryGroupEmail = "bar@example.org" };
 
         _db.Groups.AddRange(group1, group2, group3);
 
@@ -67,10 +69,10 @@ public class DirectoryMailChangedListenerTests : IDisposable
             Id = memberId,
             FirstName = "Alice",
             LastName = "Smith",
-            Email = "new@svsticky.nl",
+            Email = "new@example.org",
             StudentNumber = "1234567",
             PhoneNumber = "0612345678",
-            Street = "Heidelberglaan",
+            Street = "Street",
             HouseNumber = "8",
             PostalCode = "3584CS",
             City = "Utrecht"
@@ -80,14 +82,46 @@ public class DirectoryMailChangedListenerTests : IDisposable
         _db.GroupMemberships.AddRange(
             new GroupMembership { GroupId = group1.Id, MemberId = memberId, MembershipYear = currentYear },
             new GroupMembership { GroupId = group2.Id, MemberId = memberId, MembershipYear = currentYear },
-            new GroupMembership { GroupId = group3.Id, MemberId = memberId, MembershipYear = currentYear - 1 } // past year, should be ignored
+            new GroupMembership { GroupId = group3.Id, MemberId = memberId, MembershipYear = currentYear - 1 }
         );
         _db.SaveChanges();
 
-        _listener.OnMailChanged(memberId, "old@svsticky.nl", "new@svsticky.nl", _db);
+        _listener.OnMailChanged(memberId, "old@example.org", "new@example.org", _db);
 
-        _outboxWorker.Received(1).EnqueueMigrateMemberEmailTask("webcie@svsticky.nl", "old@svsticky.nl", "new@svsticky.nl", _db);
-        _outboxWorker.DidNotReceive().EnqueueMigrateMemberEmailTask("bar@svsticky.nl", Arg.Any<string>(), Arg.Any<string>(), Arg.Any<PostgresDbContext>());
+        _outboxWorker.Received(1).EnqueueMigrateMemberEmailTask("webcie@example.org", "old@example.org", "new@example.org", _db);
+        _outboxWorker.DidNotReceive().EnqueueMigrateMemberEmailTask("bar@example.org", Arg.Any<string>(), Arg.Any<string>(), Arg.Any<PostgresDbContext>());
+    }
+
+    [Fact]
+    public void OnMailChanged_DoesNothing_WhenDirectoryDisabled()
+    {
+        var memberId = Guid.NewGuid();
+        var currentYear = YearUtils.GetCommitteeYear();
+
+        _db.Settings.Add(new Setting { Name = "DirectoryEnabled", Value = "false" });
+        var group = new Group { Id = 10, Name = "Webcie", Active = true, DirectoryGroupEmail = "webcie@example.org" };
+        _db.Groups.Add(group);
+
+        var member = new Member
+        {
+            Id = memberId,
+            FirstName = "Alice",
+            LastName = "Smith",
+            Email = "new@example.org",
+            StudentNumber = "1234567",
+            PhoneNumber = "0612345678",
+            Street = "Street",
+            HouseNumber = "8",
+            PostalCode = "3584CS",
+            City = "Utrecht"
+        };
+        _db.Members.Add(member);
+        _db.GroupMemberships.Add(new GroupMembership { GroupId = group.Id, MemberId = memberId, MembershipYear = currentYear });
+        _db.SaveChanges();
+
+        _listener.OnMailChanged(memberId, "old@example.org", "new@example.org", _db);
+
+        _outboxWorker.DidNotReceiveWithAnyArgs().EnqueueMigrateMemberEmailTask(default!, default!, default!, default!);
     }
 
     [Fact]
@@ -99,11 +133,11 @@ public class DirectoryMailChangedListenerTests : IDisposable
             Id = memberId,
             FirstName = "Bob",
             LastName = "Jones",
-            Email = "new@svsticky.nl",
-            DirectoryEmailOverride = "override@svsticky.nl",
+            Email = "new@example.org",
+            DirectoryEmailOverride = "override@example.org",
             StudentNumber = "7654321",
             PhoneNumber = "0612345678",
-            Street = "Heidelberglaan",
+            Street = "Street",
             HouseNumber = "8",
             PostalCode = "3584CS",
             City = "Utrecht"
@@ -111,7 +145,7 @@ public class DirectoryMailChangedListenerTests : IDisposable
         _db.Members.Add(member);
         _db.SaveChanges();
 
-        _listener.OnMailChanged(memberId, "old@svsticky.nl", "new@svsticky.nl", _db);
+        _listener.OnMailChanged(memberId, "old@example.org", "new@example.org", _db);
 
         _outboxWorker.DidNotReceiveWithAnyArgs().EnqueueMigrateMemberEmailForActiveGroupsTask(default, default!, default!, default!);
     }

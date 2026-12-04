@@ -5,8 +5,8 @@ using Backend.Interfaces;
 using Backend.Services;
 using Backend.Services.AccountingToolServices;
 using Backend.Services.AuthServices;
-using Backend.Services.Domain;
 using Backend.Services.DirectoryServices;
+using Backend.Services.Domain;
 using Backend.Services.FileCompressServices;
 using Backend.Services.MailServices;
 using Backend.Services.MailSubscriptionServices;
@@ -18,7 +18,6 @@ using Hangfire;
 using Hangfire.PostgreSql;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
 using System.Diagnostics.CodeAnalysis;
@@ -203,7 +202,7 @@ internal static class ServiceExtensions
         return services;
     }
 
-    internal static IServiceCollection AddThirdPartyIntegrations(this IServiceCollection services, IConfiguration configuration)
+    internal static IServiceCollection AddThirdPartyIntegrations(this IServiceCollection services)
     {
         // Payments
         services.AddScoped<MollieService>();
@@ -274,7 +273,7 @@ internal static class ServiceExtensions
             return options.Provider.ToUpperInvariant() switch
             {
                 "GOOGLE" or "GOOGLEWORKSPACE" => sp.GetRequiredService<GoogleWorkspaceDirectoryService>(),
-                _ => sp.GetRequiredService<GoogleWorkspaceDirectoryService>()
+                _ => throw new NotSupportedException($"Unsupported directory provider: '{options.Provider}'.")
             };
         });
 

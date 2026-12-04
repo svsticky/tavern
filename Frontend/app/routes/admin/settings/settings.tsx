@@ -82,29 +82,18 @@ export default function SettingsPage() {
   const [isPromotingBoard, setIsPromotingBoard] = useState(false);
   const [confirmModal, confirm] = useConfirm();
 
-  const missingFieldLabels: string[] = [];
-  if (!settings.BoardGroupId) missingFieldLabels.push(t("board_group"));
-  if (!settings.CandidateBoardGroupId)
-    missingFieldLabels.push(t("candidate_board_group"));
-  if (!settings.PaymentServiceFee)
-    missingFieldLabels.push(t("payment_service_fee"));
-  if (!settings.MembershipPrice)
-    missingFieldLabels.push(t("membership_price"));
-  if (!settings.BegunstigerPrice)
-    missingFieldLabels.push(t("begunstiger_price"));
-  if (!settings.FinancialEmailSender)
-    missingFieldLabels.push(t("financial_email_sender"));
-  if (!settings.MainBoardMail) missingFieldLabels.push(t("main_board_email"));
-  if (!settings.ActivityUpdateEmailSender)
-    missingFieldLabels.push(t("activity_update_email_sender"));
-  if (!settings.FinancialYearStartDate)
-    missingFieldLabels.push(t("financial_year_start_date"));
-  if (!settings.CommitteeCreationDate)
-    missingFieldLabels.push(t("committee_creation_date"));
-  if (!settings.YearlyMailSendDate)
-    missingFieldLabels.push(t("yearly_mail_send_date"));
-
-  const requiredFieldMissing = missingFieldLabels.length > 0;
+  const requiredFieldMissing =
+    !settings.BoardGroupId ||
+    !settings.CandidateBoardGroupId ||
+    !settings.PaymentServiceFee ||
+    !settings.MembershipPrice ||
+    !settings.BegunstigerPrice ||
+    !settings.FinancialEmailSender ||
+    !settings.MainBoardMail ||
+    !settings.ActivityUpdateEmailSender ||
+    !settings.FinancialYearStartDate ||
+    !settings.CommitteeCreationDate ||
+    !settings.YearlyMailSendDate;
 
   const groupOptions = getGroupOptions(availableGroups);
   const roleOptions = getRoleOptions(availableRoles, settings);
@@ -1054,28 +1043,22 @@ export default function SettingsPage() {
               label={t("directory_provider")}
               value={settings.DirectoryProvider || "GoogleWorkspace"}
               onChange={(e) =>
-                handleSettingsChange("DirectoryProvider", e.target.value, setSettings)
+                handleSettingsChange(
+                  "DirectoryProvider",
+                  e.target.value,
+                  setSettings,
+                )
               }
               options={[
                 { value: "GoogleWorkspace", label: "Google Workspace" },
               ]}
             />
             <Input
-              label={t("directory_domain")}
-              placeholder="stickyutrecht.nl"
-              value={settings.DirectoryGoogleWorkspaceDomain || ""}
-              onChange={(e) =>
-                handleSettingsChange(
-                  "DirectoryGoogleWorkspaceDomain",
-                  e.target.value.trim(),
-                  setSettings,
-                )
-              }
-            />
-            <Input
               label={t("directory_admin_email")}
-              placeholder="admin-sync@stickyutrecht.nl"
-              value={settings.DirectoryGoogleWorkspaceImpersonatedAdminEmail || ""}
+              placeholder="admin-sync@example.org"
+              value={
+                settings.DirectoryGoogleWorkspaceImpersonatedAdminEmail || ""
+              }
               onChange={(e) =>
                 handleSettingsChange(
                   "DirectoryGoogleWorkspaceImpersonatedAdminEmail",
@@ -1115,18 +1098,6 @@ export default function SettingsPage() {
           </FormSection>
 
           <div className="pt-6 border-t border-slate-200">
-            {requiredFieldMissing && (
-              <div className="mb-4 p-4 bg-amber-50 border border-amber-200 rounded-lg text-sm text-amber-900">
-                <p className="font-semibold mb-1">
-                  {t("cannot_save_settings_missing_fields")}:
-                </p>
-                <ul className="list-disc list-inside space-y-0.5">
-                  {missingFieldLabels.map((label) => (
-                    <li key={label}>{label}</li>
-                  ))}
-                </ul>
-              </div>
-            )}
             <Button
               onClick={() =>
                 handleSaveSettings({

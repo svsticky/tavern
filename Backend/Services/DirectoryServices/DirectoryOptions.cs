@@ -6,13 +6,7 @@ namespace Backend.Services.DirectoryServices;
 public class DirectoryOptions
 {
     /// <summary>
-    /// Configuration section key in appsettings.json.
-    /// </summary>
-    public const string SectionName = "Directory";
-
-    /// <summary>
     /// Which directory provider to use. Defaults to "GoogleWorkspace".
-    /// Can also be "EntraId" or other supported directory systems.
     /// </summary>
     public string Provider { get; set; } = "GoogleWorkspace";
 
@@ -50,10 +44,5 @@ public class GoogleWorkspaceOptions
     /// <summary>
     /// The Google Workspace admin account email to impersonate via domain-wide delegation.
     /// </summary>
-    public string ImpersonatedAdminEmail { get; set; } = "admin-sync@stickyutrecht.nl";
-
-    /// <summary>
-    /// The primary domain for the Google Workspace account.
-    /// </summary>
-    public string Domain { get; set; } = "stickyutrecht.nl";
+    public string ImpersonatedAdminEmail { get; set; } = string.Empty;
 }

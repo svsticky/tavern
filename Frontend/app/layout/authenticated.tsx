@@ -248,6 +248,22 @@ export default function AuthenticatedLayout() {
           ),
         );
     }
+  }, [
+    tokenParsed,
+    boardGroupId,
+    candidateBoardGroupId,
+    financialYearStartDate,
+    member,
+    committeeCreationDate,
+    setBoardGroupId,
+    setCandidateBoardGroupId,
+    setFinancialYearStartDate,
+    setCommitteeCreationDate,
+    setMember,
+  ]);
+
+  useEffect(() => {
+    if (!tokenParsed) return;
 
     const fetchDirectoryEnabled = () => {
       getSettingsById({
@@ -274,19 +290,7 @@ export default function AuthenticatedLayout() {
         fetchDirectoryEnabled,
       );
     };
-  }, [
-    tokenParsed,
-    boardGroupId,
-    candidateBoardGroupId,
-    financialYearStartDate,
-    member,
-    committeeCreationDate,
-    setBoardGroupId,
-    setCandidateBoardGroupId,
-    setFinancialYearStartDate,
-    setCommitteeCreationDate,
-    setMember,
-  ]);
+  }, [tokenParsed, setDirectoryEnabled]);
 
   // tokenParsed is only set once getTokenParsed() succeeded; re-checking isAuthenticated() here
   // would bring back the false "not authenticated".

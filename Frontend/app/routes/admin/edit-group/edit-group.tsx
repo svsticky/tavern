@@ -55,7 +55,6 @@ import {
  * @component
  */
 export default function EditGroupPage() {
-  const { directoryEnabled } = useApp();
   const params = useParams();
   const id = params.id ? parseInt(params.id, 10) : null;
   const [loading, setLoading] = useState(true);
@@ -72,6 +71,7 @@ export default function EditGroupPage() {
   const [loadingMemberships, setLoadingMemberships] = useState(false);
   const [loadingChangeRole, setLoadingChangeRole] = useState(false);
   const [syncing, setSyncing] = useState(false);
+  const [savedDirectoryGroupEmail, setSavedDirectoryGroupEmail] = useState("");
 
   const [formData, setFormData] = useState<EditGroupFormData>({
     Name: "",
@@ -84,7 +84,7 @@ export default function EditGroupPage() {
   });
 
   const navigate = useNavigate();
-  const { committeeCreationDate, boardGroupId } = useApp();
+  const { committeeCreationDate, boardGroupId, directoryEnabled } = useApp();
 
   const maxYear = getCommitteeYear(committeeCreationDate);
 
@@ -185,6 +185,7 @@ export default function EditGroupPage() {
     const cleanupPromise = loadGroupData({
       id,
       setFormData,
+      setSavedDirectoryGroupEmail,
       setGroupPictureSrc,
       setRoleAliases,
       setLoading,
@@ -287,20 +288,30 @@ export default function EditGroupPage() {
                 <Input
                   label={t("directory_group_email")}
                   value={formData.DirectoryGroupEmail}
-                  placeholder="commissie@stickyutrecht.nl"
+                  placeholder="committee@example.org"
                   onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
-                    setFormData({ ...formData, DirectoryGroupEmail: e.target.value })
+                    setFormData({
+                      ...formData,
+                      DirectoryGroupEmail: e.target.value,
+                    })
                   }
                 />
-                {formData.DirectoryGroupEmail && (
+                {savedDirectoryGroupEmail && (
                   <Button
                     type="button"
                     variant="secondary"
                     className="w-fit text-xs flex items-center gap-1.5"
                     onClick={() => handleSyncDirectoryGroup(id, setSyncing)}
-                    disabled={syncing || loading}
+                    disabled={
+                      syncing ||
+                      loading ||
+                      (formData.DirectoryGroupEmail?.trim() ?? "") !==
+                        savedDirectoryGroupEmail
+                    }
                   >
-                    <RefreshCwIcon className={`w-3.5 h-3.5 ${syncing ? "animate-spin" : ""}`} />
+                    <RefreshCwIcon
+                      className={`w-3.5 h-3.5 ${syncing ? "animate-spin" : ""}`}
+                    />
                     {t("sync_directory_group")}
                   </Button>
                 )}
@@ -318,7 +329,14 @@ export default function EditGroupPage() {
           </FormSection>
 
           <Button
-            onClick={() => handleSaveGroup(id, formData, setSaving)}
+            onClick={() =>
+              handleSaveGroup(
+                id,
+                formData,
+                setSaving,
+                setSavedDirectoryGroupEmail,
+              )
+            }
             disabled={saving}
           >
             {saving ? t("saving") : t("save")}

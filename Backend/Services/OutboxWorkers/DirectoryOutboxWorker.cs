@@ -161,14 +161,12 @@ public class DirectoryOutboxWorker(
     {
         uint committeeYear = YearUtils.GetCommitteeYear();
         uint boardYear = YearUtils.GetBoardYear(db);
-
-        var boardGroupIdSetting = db.Settings.FirstOrDefault(s => s.Name == "BoardGroupId")?.Value;
-        uint.TryParse(boardGroupIdSetting, out uint boardGroupId);
+        var boardYearGroupIds = YearUtils.GetBoardYearGroupIds(db);
 
         return db.GroupMemberships
             .Where(gm => gm.MemberId == memberId && gm.Group.DirectoryGroupEmail != null)
-            .Where(gm => (gm.GroupId == boardGroupId && gm.MembershipYear == boardYear) ||
-                         (gm.GroupId != boardGroupId && gm.MembershipYear == committeeYear))
+            .Where(gm => (boardYearGroupIds.Contains(gm.GroupId) && gm.MembershipYear == boardYear) ||
+                         (!boardYearGroupIds.Contains(gm.GroupId) && gm.MembershipYear == committeeYear))
             .Select(gm => gm.Group.DirectoryGroupEmail!)
             .Distinct()
             .ToList();

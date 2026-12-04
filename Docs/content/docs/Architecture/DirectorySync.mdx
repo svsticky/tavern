@@ -3,7 +3,7 @@ title: Directory Synchronization
 description: Architecture, configuration, and safety guarantees for synchronizing Tavern group memberships with external directory services such as Google Workspace.
 ---
 
-Tavern can automatically synchronize active board and committee group memberships with an external directory service (starting with **Google Workspace** via the Admin Directory API v1). When enabled, changes to group memberships, member email addresses, or board rotations are persisted to a transactional outbox and applied asynchronously to the linked directory groups.
+Tavern can automatically synchronize active board and committee group memberships with an external directory service (starting with **Google Workspace** via the Admin Directory API v1). When enabled, changes to group memberships, member email addresses, board rotations, or committee year rollovers are persisted to a transactional outbox and applied asynchronously to the linked directory groups.
 
 ---
 
@@ -89,6 +89,9 @@ Only memberships belonging to the group's **active year** (`YearUtils.GetCurrent
 | Existing group's `DirectoryGroupEmail` updated | `ReconcileGroup` | `GroupService.PatchGroup` / `UpdateGroup` |
 | Manual admin sync (`POST /groups/{id}/sync-directory`) | `ReconcileGroup` | `GroupsController.SyncDirectory` → `GroupService.SyncDirectoryGroupAsync` |
 | Board rotation executed | `ReconcileGroup` (board & candidate board groups) | `CreateNewBoardService.PromoteCandidateBoardToBoardAsync` |
+| Committee year starts (`CommitteeCreationDate`, 00:05 association timezone) | `ReconcileGroup` (all linked committee groups) | Hangfire recurring job `annual-committee-directory-sync` → `DirectoryOutboxWorker.ReconcileCommitteeGroupsAsync` |
+
+The `annual-committee-directory-sync` Hangfire job is registered at startup (`ServiceExtensions.ConfigureHangfireJobs`) from the `CommitteeCreationDate` (`MM-DD`, default `08-01`) setting and automatically rescheduled by `SettingsService` whenever that setting is created, updated, patched, or deleted.
 
 ### Safety Guarantees
 
@@ -102,7 +105,7 @@ Only memberships belonging to the group's **active year** (`YearUtils.GetCurrent
 ## Outbox Reliability & Error Handling
 
 * **No head-of-line blocking:** `DirectoryOutboxWorker.TryProcessNextTaskAsync` selects the oldest eligible task where `NextAttemptAt <= DateTimeOffset.UtcNow`, so a failing task for one group does not block tasks for other groups.
-* **Exponential backoff & retry cap:** Transient errors increment `RetryCount` and schedule `NextAttemptAt` with exponential backoff (`2^RetryCount` seconds, capped at 1 hour). Tasks exceeding **10 retries** are logged as errors and discarded.
+* **Exponential backoff without silent discard:** Transient errors increment `RetryCount` and schedule `NextAttemptAt` with exponential backoff (`2^RetryCount` seconds, capped at 1 hour). Consistent with `AuthOutboxWorker` and `MailSubscriptionOutboxWorker`, transient failures are retried indefinitely rather than discarded after a fixed cap so temporary outages, expired credentials, or API changes recover automatically and remain visible in `DirectoryOutboxTasks` for external monitoring/alerting.
 * **Non-retriable errors:** Permanent provider errors (such as `400 BadRequest` or `404 NotFound` when adding to or listing a non-existent group) throw `NonRetriableDirectoryException` and are immediately logged and discarded rather than retried.
 
 ---

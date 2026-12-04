@@ -1,6 +1,8 @@
 using Backend.Database;
 using Backend.Interfaces;
 using Backend.Models.Domain;
+using Backend.Services.OutboxWorkers;
+using Backend.Utils.DateTime;
 using Hangfire;
 using Microsoft.AspNetCore.JsonPatch;
 
@@ -89,7 +91,8 @@ public class SettingsService : ISettingsService
         }
         else if (name.Equals("CommitteeCreationDate", StringComparison.OrdinalIgnoreCase))
         {
-            Backend.Utils.DateTime.YearUtils.CommitteeCreationDate = value;
+            YearUtils.CommitteeCreationDate = value;
+            UpdateCommitteeDirectorySyncSchedule(value);
         }
 
         return setting;
@@ -107,11 +110,12 @@ public class SettingsService : ISettingsService
 
         if (name.Equals("FinancialYearStartDate", StringComparison.OrdinalIgnoreCase))
         {
-            Backend.Utils.DateTime.YearUtils.FinancialYearStartDate = value;
+            YearUtils.FinancialYearStartDate = value;
         }
         else if (name.Equals("CommitteeCreationDate", StringComparison.OrdinalIgnoreCase))
         {
-            Backend.Utils.DateTime.YearUtils.CommitteeCreationDate = value;
+            YearUtils.CommitteeCreationDate = value;
+            UpdateCommitteeDirectorySyncSchedule(value);
         }
     }
 
@@ -127,11 +131,12 @@ public class SettingsService : ISettingsService
 
         if (name.Equals("FinancialYearStartDate", StringComparison.OrdinalIgnoreCase))
         {
-            Backend.Utils.DateTime.YearUtils.FinancialYearStartDate = "08-01";
+            YearUtils.FinancialYearStartDate = "08-01";
         }
         else if (name.Equals("CommitteeCreationDate", StringComparison.OrdinalIgnoreCase))
         {
-            Backend.Utils.DateTime.YearUtils.CommitteeCreationDate = "08-01";
+            YearUtils.CommitteeCreationDate = "08-01";
+            UpdateCommitteeDirectorySyncSchedule("08-01");
         }
     }
 
@@ -154,12 +159,28 @@ public class SettingsService : ISettingsService
 
         if (name.Equals("FinancialYearStartDate", StringComparison.OrdinalIgnoreCase))
         {
-            Backend.Utils.DateTime.YearUtils.FinancialYearStartDate = setting.Value;
+            YearUtils.FinancialYearStartDate = setting.Value;
         }
         else if (name.Equals("CommitteeCreationDate", StringComparison.OrdinalIgnoreCase))
         {
-            Backend.Utils.DateTime.YearUtils.CommitteeCreationDate = setting.Value;
+            YearUtils.CommitteeCreationDate = setting.Value;
+            UpdateCommitteeDirectorySyncSchedule(setting.Value);
         }
+    }
+
+    private void UpdateCommitteeDirectorySyncSchedule(string? committeeCreationDate)
+    {
+        var recurringJobOptions = new RecurringJobOptions
+        {
+            TimeZone = AssociationTimeZoneUtils.Get()
+        };
+
+        _recurringJobManager.AddOrUpdate<DirectoryOutboxWorker>(
+            DirectoryOutboxWorker.CommitteeYearSyncJobId,
+            worker => worker.ReconcileCommitteeGroupsAsync(),
+            DirectoryOutboxWorker.BuildCommitteeYearSyncCronExpression(committeeCreationDate),
+            recurringJobOptions
+        );
     }
 
     private async Task<Setting> GetSettingOrThrow(string name, CancellationToken ct)

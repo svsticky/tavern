@@ -14,7 +14,32 @@ public class DirectoryOutboxWorker(
     IServiceProvider serviceProvider,
     ILogger<DirectoryOutboxWorker> logger) : BackgroundService
 {
-    private const int _maxRetries = 10;
+    /// <summary>
+    /// Hangfire recurring job identifier for reconciling committee directory groups at the start of a committee year.
+    /// </summary>
+    public const string CommitteeYearSyncJobId = "annual-committee-directory-sync";
+
+    /// <summary>
+    /// Builds the cron expression for the annual committee directory sync job from the configurable
+    /// "CommitteeCreationDate" (MM-DD) setting, falling back to 1 August at 00:05 if unset or malformed.
+    /// Runs at 00:05 in the association timezone so the committee year has cleanly rolled over.
+    /// </summary>
+    public static string BuildCommitteeYearSyncCronExpression(string? dateSetting)
+    {
+        var parts = dateSetting?.Split('-') ?? [];
+
+        if (parts.Length == 2 &&
+            int.TryParse(parts[0], out var month) &&
+            int.TryParse(parts[1], out var day) &&
+            month is >= 1 and <= 12 &&
+            day is >= 1 &&
+            day <= System.DateTime.DaysInMonth(2024, month))
+        {
+            return $"5 0 {day} {month} *";
+        }
+
+        return "5 0 1 8 *"; // 1 August at 00:05
+    }
 
     /// <summary>
     /// Checks whether directory synchronization is currently enabled in the database settings.
@@ -157,6 +182,48 @@ public class DirectoryOutboxWorker(
         logger.LogInformation("Enqueued directory ReconcileGroup task for {GroupEmail}.", groupEmail);
     }
 
+    /// <summary>
+    /// Enqueues reconciliation tasks for all committee groups (all groups other than board and candidate board groups)
+    /// that have a linked directory group email. Scheduled via Hangfire at the start of each committee year.
+    /// </summary>
+    public async Task ReconcileCommitteeGroupsAsync()
+    {
+        using var scope = serviceProvider.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<PostgresDbContext>();
+
+        if (!IsDirectoryEnabled(db))
+        {
+            logger.LogInformation("Directory sync is disabled; skipping annual committee directory reconciliation.");
+            return;
+        }
+
+        var boardYearGroupIds = YearUtils.GetBoardYearGroupIds(db);
+
+        var committeeGroupEmails = await db.Groups
+            .Where(g => g.DirectoryGroupEmail != null && !boardYearGroupIds.Contains(g.Id))
+            .Select(g => g.DirectoryGroupEmail!)
+            .ToListAsync();
+
+        var distinctEmails = committeeGroupEmails
+            .Where(e => !string.IsNullOrWhiteSpace(e))
+            .Select(e => e.Trim())
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+        if (distinctEmails.Count == 0)
+        {
+            logger.LogInformation("No linked committee groups found for annual committee directory reconciliation.");
+            return;
+        }
+
+        foreach (var groupEmail in distinctEmails)
+        {
+            EnqueueReconcileGroupTask(groupEmail, db);
+        }
+
+        logger.LogInformation("Enqueued annual committee directory reconciliation for {GroupCount} committee groups.", distinctEmails.Count);
+    }
+
     private static List<string> GetActiveDirectoryGroupEmails(Guid memberId, PostgresDbContext db)
     {
         uint committeeYear = YearUtils.GetCommitteeYear();
@@ -244,7 +311,7 @@ public class DirectoryOutboxWorker(
         }
         catch (Exception ex)
         {
-            HandleFailure(db, task, ex);
+            HandleFailure(task, ex);
         }
 
         await db.SaveChangesAsync(ct);
@@ -306,23 +373,16 @@ public class DirectoryOutboxWorker(
         }
     }
 
-    private void HandleFailure(PostgresDbContext db, DirectoryOutboxTask task, Exception ex)
+    private void HandleFailure(DirectoryOutboxTask task, Exception ex)
     {
         logger.LogError(ex, "Directory sync failed for {GroupEmail} (Task: {TaskType}). Retry count: {Count}",
             task.GroupEmail, task.TaskType, task.RetryCount);
 
         task.RetryCount++;
 
-        if (task.RetryCount > _maxRetries)
-        {
-            logger.LogError("Discarding directory task {TaskType} for {GroupEmail} after exceeding {MaxRetries} retries.",
-                task.TaskType, task.GroupEmail, _maxRetries);
-            db.DirectoryOutboxTasks.Remove(task);
-            return;
-        }
-
-        // Exponential backoff with a max delay of 1 hour
-        double extraSeconds = Math.Min(Math.Pow(2, task.RetryCount), 3600);
+        // Exponential backoff in seconds, capped at 1 hour; keep retrying transient failures
+        // so outages or expired credentials recover automatically and stay visible to monitoring.
+        double extraSeconds = Math.Min(Math.Pow(2, Math.Min(task.RetryCount, 30)), 3600);
         task.NextAttemptAt = DateTimeOffset.UtcNow.AddSeconds(extraSeconds);
         logger.LogWarning("Rescheduled directory task {TaskType} for {GroupEmail} at {NextRunUtc}.",
             task.TaskType, task.GroupEmail, task.NextAttemptAt);

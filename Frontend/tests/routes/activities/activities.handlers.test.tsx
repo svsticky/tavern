@@ -117,30 +117,81 @@ describe("copyWeekOverview", () => {
     expect(message).toContain("_Wekelijkse borrel_");
   });
 
-  it("includes the weekly drinks location when present in the target week", async () => {
-    const now = new Date();
-    const currentDay = now.getDay();
-    const targetDate = new Date(now);
-    if (currentDay > 3 || currentDay === 0) {
-      targetDate.setDate(now.getDate() + (8 - (currentDay || 7)));
-    } else {
-      targetDate.setDate(now.getDate() - (currentDay - 1));
-    }
-    const drinkDate = new Date(targetDate);
-    drinkDate.setDate(targetDate.getDate() + 1); // Tuesday
+  it("includes weekly drinks in both the day-by-day overview and the footer", async () => {
+    // Tuesday 17:00 - 20:00 in Europe/Amsterdam (CEST, UTC+2)
+    const start = "2026-08-18T15:00:00Z";
+    const end = "2026-08-18T18:00:00Z";
 
     await copyWeekOverview("EN", [
       buildActivity({
+        name: "Weekly Borrel",
         isWeeklyDrinks: true,
-        location: "Café",
-        dateTimeStart: drinkDate.toISOString(),
-        dateTimeEnd: drinkDate.toISOString(),
+        location: "Vagant",
+        shortEnglishDescription: "Come grab a drink!",
+        dateTimeStart: start,
+        dateTimeEnd: end,
       }),
     ]);
 
     const message = (navigator.clipboard.writeText as any).mock.calls[0][0];
+    expect(message).toContain("_Tuesday_");
+    expect(message).toContain("Weekly Borrel | 17:00 - 20:00 | Vagant | Free");
+    expect(message).toContain("Come grab a drink!");
+    expect(message).toContain("https://example.com/activities/1");
+    expect(message).not.toContain("No activities this week");
     expect(message).toContain("_Weekly drinks_");
-    expect(message).toContain("Tuesday: Café");
+    expect(message).toContain("Tuesday at Vagant from 17:00 till 20:00");
+  });
+
+  it("formats the Dutch weekly drinks footer with time and location", async () => {
+    const start = "2026-08-18T15:00:00Z";
+    const end = "2026-08-18T18:00:00Z";
+
+    await copyWeekOverview("NL", [
+      buildActivity({
+        name: "Borrel",
+        isWeeklyDrinks: true,
+        location: "Vagant",
+        dateTimeStart: start,
+        dateTimeEnd: end,
+      }),
+    ]);
+
+    const message = (navigator.clipboard.writeText as any).mock.calls[0][0];
+    expect(message).toContain("_Dinsdag_");
+    expect(message).toContain("Borrel | 17:00 - 20:00 | Vagant | Gratis");
+    expect(message).not.toContain("Geen activiteiten deze week");
+    expect(message).toContain("_Wekelijkse borrel_");
+    expect(message).toContain("Dinsdag bij Vagant van 17:00 tot 20:00");
+  });
+
+  it("falls back to TBA in the weekly drinks footer when location is missing", async () => {
+    const start = "2026-08-18T15:00:00Z";
+    const end = "2026-08-18T18:00:00Z";
+
+    await copyWeekOverview("EN", [
+      buildActivity({
+        isWeeklyDrinks: true,
+        location: "",
+        dateTimeStart: start,
+        dateTimeEnd: end,
+      }),
+    ]);
+
+    const enMessage = (navigator.clipboard.writeText as any).mock.calls[0][0];
+    expect(enMessage).toContain("Tuesday at TBA from 17:00 till 20:00");
+
+    await copyWeekOverview("NL", [
+      buildActivity({
+        isWeeklyDrinks: true,
+        location: "",
+        dateTimeStart: start,
+        dateTimeEnd: end,
+      }),
+    ]);
+
+    const nlMessage = (navigator.clipboard.writeText as any).mock.calls[1][0];
+    expect(nlMessage).toContain("Dinsdag bij TBA van 17:00 tot 20:00");
   });
 
   it("targets next week from Thursday onwards", async () => {

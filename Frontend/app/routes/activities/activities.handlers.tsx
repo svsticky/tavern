@@ -90,7 +90,6 @@ export const copyWeekOverview = async (
         return d >= startOfWeek && d < endOfWeek;
       }) ?? [];
 
-    const regularActivities = weekActivities.filter((a) => !a.isWeeklyDrinks);
     const weeklyDrink = weekActivities.find((a) => a.isWeeklyDrinks);
 
     const dutchDays = [
@@ -121,7 +120,7 @@ export const copyWeekOverview = async (
       const dayDate = new Date(startOfWeek);
       dayDate.setDate(startOfWeek.getDate() + index);
 
-      const dayActivities = regularActivities.filter(
+      const dayActivities = weekActivities.filter(
         (a) =>
           new Date(a.dateTimeStart).toDateString() === dayDate.toDateString(),
       );
@@ -156,12 +155,15 @@ export const copyWeekOverview = async (
 
     message += isDutch ? "_Wekelijkse borrel_\n" : "_Weekly drinks_\n";
     if (weeklyDrink) {
-      const drinkDay =
-        days[(new Date(weeklyDrink.dateTimeStart).getDay() + 6) % 7];
-      const locationFallback = isDutch
-        ? "Locatie onbekend"
-        : "Unknown location";
-      message += `${drinkDay}: ${weeklyDrink.location || locationFallback}\n`;
+      const drinkStartDate = new Date(weeklyDrink.dateTimeStart);
+      const drinkEndDate = new Date(weeklyDrink.dateTimeEnd);
+      const drinkDay = days[(drinkStartDate.getDay() + 6) % 7];
+      const drinkLocation = weeklyDrink.location || "TBA";
+      const drinkStartTime = formatPromoTime(drinkStartDate);
+      const drinkEndTime = formatPromoTime(drinkEndDate);
+      message += isDutch
+        ? `${drinkDay} bij ${drinkLocation} van ${drinkStartTime} tot ${drinkEndTime}\n`
+        : `${drinkDay} at ${drinkLocation} from ${drinkStartTime} till ${drinkEndTime}\n`;
     } else {
       message += isDutch ? "Geen borrel deze week" : "No drinks this week";
     }

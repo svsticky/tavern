@@ -21,8 +21,9 @@ import {
  * - **Membership Enforcement**: Detects "not_paid" status and forces a redirect to a payment checkout.
  * - **Global Hydration**: Fetches essential system settings (Board IDs) and the user's full member profile
  *   into the `AppContext` on initial load.
- * - **Security Error Handling**: Manages global response interceptors to catch 401 (Unauthorized)
- *   and 403 (Forbidden) errors, triggering appropriate redirects.
+ * - **Security Error Handling**: None here: `root.tsx` handles 401 (Unauthorized) by refreshing the
+ *   token or signing in again (see `recoverFromUnauthorized`). A 403 (Forbidden) is shown by the
+ *   caller as a toast.
  *
  * @component
  */
@@ -86,7 +87,7 @@ export default function AuthenticatedLayout() {
     setMember,
   } = useApp();
 
-  // Register Axios interceptors dynamically using the auth service
+  // Attach a fresh token to every request. A 401 is handled globally in root.tsx.
   useEffect(() => {
     if (!client.instance || !tokenParsed) return;
 
@@ -114,32 +115,8 @@ export default function AuthenticatedLayout() {
       },
     );
 
-    const resInterceptor = client.instance.interceptors.response.use(
-      async (response) => {
-        return response;
-      },
-      (error) => {
-        if (error.response) {
-          if (error.response.status === 401) {
-            console.warn("Unauthorized, redirecting...");
-            window.location.href = "/logout";
-          } else if (error.response.status === 403) {
-            console.warn(
-              "Forbidden - user does not have access to this resource.",
-            );
-            if (window.location.pathname !== "/") {
-              window.location.href = `/`;
-            }
-          }
-        }
-
-        return Promise.reject(error);
-      },
-    );
-
     return () => {
       client.instance.interceptors.request.eject(reqInterceptor);
-      client.instance.interceptors.response.eject(resInterceptor);
     };
   }, [authService, tokenParsed]);
 

@@ -196,85 +196,7 @@ describe("AuthenticatedLayout", () => {
     consoleError.mockRestore();
   });
 
-  it("redirects to /logout on a 401 response", async () => {
-    const consoleWarn = vi.spyOn(console, "warn").mockImplementation(() => {});
-    const authService = createMockAuthService({
-      isReady: () => true,
-      isAuthenticated: () => true,
-      getTokenParsed: vi.fn(async () => token),
-    });
-    const originalLocation = window.location;
-    // @ts-expect-error - overriding window.location for the assertion
-    delete window.location;
-    // @ts-expect-error - partial stub is fine for this assertion
-    window.location = { href: "", pathname: "/" };
-
-    renderLayout(authService);
-
-    await waitFor(() => expect(responseErrorInterceptor).toBeTruthy());
-    await responseErrorInterceptor!({ response: { status: 401 } }).catch(
-      () => {},
-    );
-
-    expect(window.location.href).toBe("/logout");
-    consoleWarn.mockRestore();
-    // @ts-expect-error - restoring the real Location object after the stub above
-    window.location = originalLocation;
-  });
-
-  it("redirects to / on a 403 response from a non-root path", async () => {
-    const consoleWarn = vi.spyOn(console, "warn").mockImplementation(() => {});
-    const authService = createMockAuthService({
-      isReady: () => true,
-      isAuthenticated: () => true,
-      getTokenParsed: vi.fn(async () => token),
-    });
-    const originalLocation = window.location;
-    // @ts-expect-error - overriding window.location for the assertion
-    delete window.location;
-    // @ts-expect-error - partial stub is fine for this assertion
-    window.location = { href: "", pathname: "/admin" };
-
-    renderLayout(authService);
-
-    await waitFor(() => expect(responseErrorInterceptor).toBeTruthy());
-    await responseErrorInterceptor!({ response: { status: 403 } }).catch(
-      () => {},
-    );
-
-    expect(window.location.href).toBe("/");
-    consoleWarn.mockRestore();
-    // @ts-expect-error - restoring the real Location object after the stub above
-    window.location = originalLocation;
-  });
-
-  it("does not redirect on a 403 response already on the root path", async () => {
-    const consoleWarn = vi.spyOn(console, "warn").mockImplementation(() => {});
-    const authService = createMockAuthService({
-      isReady: () => true,
-      isAuthenticated: () => true,
-      getTokenParsed: vi.fn(async () => token),
-    });
-    const originalLocation = window.location;
-    // @ts-expect-error - overriding window.location for the assertion
-    delete window.location;
-    // @ts-expect-error - partial stub is fine for this assertion
-    window.location = { href: "unchanged", pathname: "/" };
-
-    renderLayout(authService);
-
-    await waitFor(() => expect(responseErrorInterceptor).toBeTruthy());
-    await responseErrorInterceptor!({ response: { status: 403 } }).catch(
-      () => {},
-    );
-
-    expect(window.location.href).toBe("unchanged");
-    consoleWarn.mockRestore();
-    // @ts-expect-error - restoring the real Location object after the stub above
-    window.location = originalLocation;
-  });
-
-  it("ignores response errors without a response object", async () => {
+  it("leaves error responses to root.tsx and the caller", async () => {
     const authService = createMockAuthService({
       isReady: () => true,
       isAuthenticated: () => true,
@@ -283,10 +205,9 @@ describe("AuthenticatedLayout", () => {
 
     renderLayout(authService);
 
-    await waitFor(() => expect(responseErrorInterceptor).toBeTruthy());
-    await expect(
-      responseErrorInterceptor!(new Error("network error")),
-    ).rejects.toBeTruthy();
+    await waitFor(() => expect(requestInterceptor).toBeTruthy());
+    // A handler here used to redirect every 403 away from the page.
+    expect(responseErrorInterceptor).toBeUndefined();
   });
 
   it("switches the app language to the user's token locale", async () => {

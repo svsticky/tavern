@@ -17,6 +17,7 @@ import i18n from "./i18n";
 import "./app.css";
 import { t } from "i18next";
 import Cookies from "js-cookie";
+import { recoverFromUnauthorized } from "./auth/unauthorized";
 import FaviconHandler from "./components/FavIconHandler";
 import StickyLoadingLogo from "./components/StickyLoadingLogo";
 import { AppProvider } from "./context/AppContext";
@@ -51,16 +52,12 @@ client.setConfig({
 client.instance.interceptors.response.use(
   async (response: AxiosResponse) => response,
   (error: AxiosError) => {
-    if (error.response) {
-      if (error.response.status === 401) {
-        console.warn("Unauthorized, redirecting...");
-        window.location.href = "/logout";
-      } else if (error.response.status === 403) {
-        console.warn("Forbidden - user does not have access to this resource.");
-        if (window.location.pathname !== "/403") {
-          window.location.href = "/403";
-        }
-      }
+    if (error.response?.status === 401) {
+      return recoverFromUnauthorized(
+        error,
+        client.instance,
+        getActiveAuthService(),
+      );
     }
     return Promise.reject(error);
   },

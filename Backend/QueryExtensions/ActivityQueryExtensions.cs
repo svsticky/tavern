@@ -1,5 +1,6 @@
 using Backend.Controllers.DTOs;
 using Backend.Models.Domain;
+using Backend.Utils;
 using Backend.Utils.DateTime;
 
 namespace Backend.QueryExtensions;
@@ -64,19 +65,55 @@ public static class ActivityQueryExtensions
         if (dto.UserId.HasValue)
             query = query.Where(a => a.Enrollments.Any(e => e.MemberId == dto.UserId.Value && !e.IsOnWaitingList));
 
-        if (!string.IsNullOrEmpty(dto.Search))
+        // Every search term has to match the name, location or organizing group, in any order ("nova borrel").
+        var terms = SearchUtils.Tokenize(dto.Search);
+        foreach (var term in terms)
         {
-            var search = dto.Search.Trim().ToLower();
-
             query = query.Where(a =>
-                a.Name.ToLower().Contains(search) ||
-                (a.Location != null && a.Location.ToLower().Contains(search))
+                a.Name.ToLower().Contains(term) ||
+                (a.Location != null && a.Location.ToLower().Contains(term)) ||
+                (a.Organizer != null && a.Organizer.Name.ToLower().Contains(term))
             );
         }
 
-        query = query.OrderBy(a => a.DateTimeStart);
+        return query.OrderBySearchRelevance(terms, newestFirst: false);
+    }
 
-        return query;
+    /// <summary>
+    /// Orders activities so the best search matches come first: an exact name, then a name that starts with the query,
+    /// then a name containing a word that starts with the first search term, then a name containing that term, and
+    /// finally activities that only matched on location or organizer. Within each group, and when there are no search
+    /// terms, activities are ordered by start date.
+    /// </summary>
+    /// <param name="query">The queryable collection of Activity entities to order.</param>
+    /// <param name="terms">The search terms, as returned by <see cref="SearchUtils.Tokenize"/>.</param>
+    /// <param name="newestFirst">Whether to order by start date descending instead of ascending.</param>
+    /// <returns>The ordered queryable collection of Activity entities.</returns>
+    private static IOrderedQueryable<Activity> OrderBySearchRelevance(
+        this IQueryable<Activity> query,
+        IReadOnlyList<string> terms,
+        bool newestFirst)
+    {
+        IOrderedQueryable<Activity> ordered;
+
+        if (terms.Count == 0)
+        {
+            ordered = newestFirst ? query.OrderByDescending(a => a.DateTimeStart) : query.OrderBy(a => a.DateTimeStart);
+            return ordered;
+        }
+
+        var search = string.Join(' ', terms);
+        var first = terms[0];
+        var firstAsWord = " " + first;
+
+        ordered = query.OrderBy(a =>
+            a.Name.ToLower() == search ? 0
+            : a.Name.ToLower().StartsWith(search) ? 1
+            : (" " + a.Name.ToLower()).Contains(firstAsWord) ? 2
+            : a.Name.ToLower().Contains(first) ? 3
+            : 4);
+
+        return newestFirst ? ordered.ThenByDescending(a => a.DateTimeStart) : ordered.ThenBy(a => a.DateTimeStart);
     }
 
     /// <summary>
@@ -96,7 +133,7 @@ public static class ActivityQueryExtensions
         int skip = (dto.Page.HasValue && dto.Page.Value > 0 ? dto.Page.Value - 1 : 0) * pageSize;
 
         return query
-            .OrderByDescending(a => a.DateTimeStart)
+            .OrderBySearchRelevance(SearchUtils.Tokenize(dto.Search), newestFirst: true)
             .Skip(skip)
             .Take(pageSize);
     }

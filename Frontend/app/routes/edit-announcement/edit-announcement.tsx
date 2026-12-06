@@ -5,8 +5,8 @@ import Button from "~/components/UI/Button";
 import Form from "~/components/UI/Form/Form";
 import { FormSection } from "~/components/UI/Form/FormSection";
 import Input from "~/components/UI/Input";
+import MarkdownEditor from "~/components/UI/MarkdownEditor/MarkdownEditor";
 import { PageHeader } from "~/components/UI/PageHeader";
-import TextArea from "~/components/UI/TextArea";
 import {
   handleAnnouncementSubmit,
   handleDeleteAnnouncement,
@@ -77,18 +77,18 @@ export default function AnnouncementFormPage() {
             defaultValue={initialData.TitleEnglish}
             required
           />
-          <TextArea
+          <MarkdownEditor
             label={t("description_nl")}
             name="ContentDutch"
             defaultValue={initialData.ContentDutch}
-            rows={12}
+            maxLength={1000}
             required
           />
-          <TextArea
+          <MarkdownEditor
             label={t("description_en")}
             name="ContentEnglish"
             defaultValue={initialData.ContentEnglish}
-            rows={12}
+            maxLength={1000}
             required
           />
         </FormSection>

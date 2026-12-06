@@ -1,5 +1,6 @@
 using Backend.Models.Domain;
 using System.ComponentModel.DataAnnotations;
+using static Backend.Utils.StringUtils;
 using System.Linq.Expressions;
 
 namespace Backend.Controllers.DTOs;
@@ -22,12 +23,14 @@ public class PostAnnouncementDTO
     /// <inheritdoc cref="Models.Domain.Announcement.ContentDutch"/>>
     [StringLength(1000)]
     [Required(AllowEmptyStrings = false)]
-    public required string ContentDutch { get; set; }
+    public required string ContentDutch { get => _contentDutch; set => _contentDutch = NormalizeLineEndings(value)!; }
+    private string _contentDutch = string.Empty;
 
     /// <inheritdoc cref="Models.Domain.Announcement.ContentEnglish"/>>
     [StringLength(1000)]
     [Required(AllowEmptyStrings = false)]
-    public required string ContentEnglish { get; set; }
+    public required string ContentEnglish { get => _contentEnglish; set => _contentEnglish = NormalizeLineEndings(value)!; }
+    private string _contentEnglish = string.Empty;
 }
 
 /// <summary>
@@ -48,12 +51,14 @@ public class UpdateAnnouncementDTO
     /// <inheritdoc cref="Models.Domain.Announcement.ContentDutch"/>
     [StringLength(1000)]
     [Required(AllowEmptyStrings = false)]
-    public required string ContentDutch { get; set; }
+    public required string ContentDutch { get => _contentDutch; set => _contentDutch = NormalizeLineEndings(value)!; }
+    private string _contentDutch = string.Empty;
 
     /// <inheritdoc cref="Models.Domain.Announcement.ContentEnglish"/>
     [StringLength(1000)]
     [Required(AllowEmptyStrings = false)]
-    public required string ContentEnglish { get; set; }
+    public required string ContentEnglish { get => _contentEnglish; set => _contentEnglish = NormalizeLineEndings(value)!; }
+    private string _contentEnglish = string.Empty;
 }
 
 /// <summary>

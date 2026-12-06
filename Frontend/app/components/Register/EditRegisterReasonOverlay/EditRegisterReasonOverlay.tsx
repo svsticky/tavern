@@ -69,6 +69,7 @@ export default function EditRegisterReasonOverlay({
 
       <Input
         label={t("description_nl")}
+        maxLength={2000}
         value={formData.descriptionDutch}
         onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
           setFormData({ ...formData, descriptionDutch: e.target.value })
@@ -78,6 +79,7 @@ export default function EditRegisterReasonOverlay({
 
       <Input
         label={t("description_en")}
+        maxLength={2000}
         value={formData.descriptionEnglish}
         onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
           setFormData({ ...formData, descriptionEnglish: e.target.value })

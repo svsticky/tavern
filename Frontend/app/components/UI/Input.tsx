@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { cn } from "~/util/tailwind.util";
+import FieldHeader from "./FieldHeader";
 import RequiredAsterisk from "./RequiredAstrix";
 
 /**
@@ -56,21 +57,12 @@ export default function Input({
 
   return (
     <label className="flex flex-col gap-1 w-full">
-      {(label || maxLength !== undefined) && (
-        <div className="flex justify-between items-center">
-          <div className="flex">
-            {label && (
-              <span className="text-sm font-medium text-gray-700">{label}</span>
-            )}
-            <RequiredAsterisk required={props.required || false} />
-          </div>
-          {maxLength !== undefined && (
-            <span data-testid="char-counter" className="text-xs text-gray-500">
-              {charCount} / {maxLength}
-            </span>
-          )}
-        </div>
-      )}
+      <FieldHeader
+        label={label}
+        required={props.required || false}
+        maxLength={maxLength}
+        charCount={charCount}
+      />
       <input
         {...props}
         value={value}

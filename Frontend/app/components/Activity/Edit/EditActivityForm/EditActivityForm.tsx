@@ -7,6 +7,7 @@ import type {
   GetSpecificationQuestionResponseDto,
   GroupResponseDto,
 } from "~/api";
+import MarkdownEditor from "~/components/UI/MarkdownEditor/MarkdownEditor";
 import { parseAudience } from "~/types/AudienceMap";
 import { cn } from "~/util/tailwind.util";
 import BorderedTile from "../../../Tiles/BorderedTile";
@@ -156,15 +157,15 @@ export default function EditActivityForm({
               placeholder={t("short_description_char_limit")}
               required
             />
-            <TextArea
+            <MarkdownEditor
               label={t("dutch_description")}
-              rows={10}
+              maxLength={2000}
               name="DutchDescription"
               defaultValue={activity?.dutchDescription}
             />
-            <TextArea
+            <MarkdownEditor
               label={t("english_description")}
-              rows={10}
+              maxLength={2000}
               name="EnglishDescription"
               defaultValue={activity?.englishDescription}
             />

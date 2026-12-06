@@ -113,4 +113,57 @@ namespace Backend.Tests.Controllers.DTOs
             Assert.Equal("images/gala.png", dto.GroupPicturePath);
         }
     }
+
+    public class LineEndingNormalizationDtoTests
+    {
+        [Fact]
+        public void AnnouncementDTOs_Content_NormalizeCrlfToLf()
+        {
+            var post = new PostAnnouncementDTO { TitleDutch = "T", TitleEnglish = "T", ContentDutch = "a\r\nb", ContentEnglish = "c\rd" };
+            var update = new UpdateAnnouncementDTO { TitleDutch = "T", TitleEnglish = "T", ContentDutch = "a\r\nb", ContentEnglish = "c\rd" };
+
+            Assert.Equal("a\nb", post.ContentDutch);
+            Assert.Equal("c\nd", post.ContentEnglish);
+            Assert.Equal("a\nb", update.ContentDutch);
+            Assert.Equal("c\nd", update.ContentEnglish);
+        }
+
+        [Fact]
+        public void ExternalLinkDTOs_Descriptions_NormalizeCrlfToLf()
+        {
+            var post = new PostExternalLinkDTO { TitleDutch = "T", TitleEnglish = "T", DescriptionDutch = "a\r\nb", DescriptionEnglish = "c\rd", Url = "https://x" };
+            var update = new ExternalLinkUpdateDTO { TitleDutch = "T", TitleEnglish = "T", DescriptionDutch = "a\r\nb", DescriptionEnglish = "c\rd", Url = "https://x", SortOrder = 0 };
+
+            Assert.Equal("a\nb", post.DescriptionDutch);
+            Assert.Equal("c\nd", post.DescriptionEnglish);
+            Assert.Equal("a\nb", update.DescriptionDutch);
+            Assert.Equal("c\nd", update.DescriptionEnglish);
+        }
+
+        [Fact]
+        public void RegisterReasonDTOs_Descriptions_NormalizeCrlfToLf()
+        {
+            var post = new PostRegisterReasonDTO { TitleDutch = "T", TitleEnglish = "T", DescriptionDutch = "a\r\nb", DescriptionEnglish = "c\rd" };
+            var update = new RegisterReasonUpdateDTO { TitleDutch = "T", TitleEnglish = "T", DescriptionDutch = "a\r\nb", DescriptionEnglish = "c\rd", SortOrder = 0 };
+
+            Assert.Equal("a\nb", post.DescriptionDutch);
+            Assert.Equal("c\nd", post.DescriptionEnglish);
+            Assert.Equal("a\nb", update.DescriptionDutch);
+            Assert.Equal("c\nd", update.DescriptionEnglish);
+        }
+
+        [Fact]
+        public void AnnouncementDTO_ContentOf1000CharsWithCrlf_PassesValidation()
+        {
+            // 999 characters + one line break: 1000 in the editor, 1001 if sent as CRLF.
+            var text = new string('a', 499) + "\r\n" + new string('b', 500);
+            var dto = new PostAnnouncementDTO { TitleDutch = "T", TitleEnglish = "T", ContentDutch = text, ContentEnglish = text };
+
+            var results = new List<System.ComponentModel.DataAnnotations.ValidationResult>();
+            var valid = System.ComponentModel.DataAnnotations.Validator.TryValidateObject(
+                dto, new System.ComponentModel.DataAnnotations.ValidationContext(dto), results, validateAllProperties: true);
+
+            Assert.True(valid, string.Join(", ", results.Select(r => r.ErrorMessage)));
+        }
+    }
 }

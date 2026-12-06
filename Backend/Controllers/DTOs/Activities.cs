@@ -1,5 +1,6 @@
 using Backend.Models;
 using Backend.Models.Domain;
+using static Backend.Utils.StringUtils;
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 using System.Linq.Expressions;
@@ -26,9 +27,7 @@ public abstract class BaseActivityDTO<TQuestion>
     /// </summary>
     public IFormFile? Poster { get; set; }
 
-    // Browsers send multipart/form-data with every line break normalised to CRLF, while the textarea's
-    // maxLength counts a line break as a single character. Normalising back to LF on binding keeps the
-    // length the server validates in line with the length the user saw in the form.
+    // Line breaks are normalised on binding, see StringUtils.NormalizeLineEndings.
 
     /// <inheritdoc cref="Activity.DutchDescription"/>
     [StringLength(2000)]
@@ -51,8 +50,6 @@ public abstract class BaseActivityDTO<TQuestion>
     [Required(AllowEmptyStrings = false)]
     public string ShortEnglishDescription { get => _shortEnglishDescription; set => _shortEnglishDescription = NormalizeLineEndings(value) ?? string.Empty; }
     private string _shortEnglishDescription = string.Empty;
-
-    private static string? NormalizeLineEndings(string? value) => value?.Replace("\r\n", "\n").Replace('\r', '\n');
 
     /// <inheritdoc cref="Activity.DateTimeStart"/>
     public required DateTimeOffset DateTimeStart { get; set; }

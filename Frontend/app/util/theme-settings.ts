@@ -18,6 +18,22 @@ export const BOARD_THEME_SETTINGS = [
   },
 ] as const;
 
+/**
+ * Updates the `theme-color` meta tag, which iOS and Android use to tint the
+ * status bar of the installed app, to the board's primary color.
+ */
+export const applyThemeColorMeta = (color: string) => {
+  let meta = document.querySelector<HTMLMetaElement>(
+    'meta[name="theme-color"]',
+  );
+  if (!meta) {
+    meta = document.createElement("meta");
+    meta.name = "theme-color";
+    document.head.appendChild(meta);
+  }
+  meta.content = color;
+};
+
 export const BOARD_THEME_SETTINGS_UPDATED_EVENT =
   "board-theme-settings-updated";
 
@@ -43,6 +59,9 @@ export const loadBoardThemeSettings = async () => {
         setting.cssVar,
         response.value.data.value,
       );
+      if (setting.cssVar === "--board-primary") {
+        applyThemeColorMeta(response.value.data.value);
+      }
       return;
     }
 

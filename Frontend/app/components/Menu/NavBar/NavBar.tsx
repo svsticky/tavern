@@ -67,7 +67,7 @@ export default function NavBar({
 
   return (
     <ProfileDropdownContext.Provider value={{ compact, setCompact }}>
-      <div ref={containerRef} className="w-full">
+      <div ref={containerRef} className="w-full sticky top-0 z-50">
         <DropdownMenu
           color={color}
           className={cn(className, compact ? "" : "hidden")}

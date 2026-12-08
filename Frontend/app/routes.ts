@@ -83,4 +83,19 @@ export default [
     route("logout", "routes/auth/logout.tsx"),
   ]),
   route("register", "routes/register.tsx"),
+
+  route("favicon.svg", "routes/app-assets/favicon.ts"),
+  route("app-icon.svg", "routes/app-assets/app-icon.ts", { id: "app-icon" }),
+  route("app-icon-maskable.svg", "routes/app-assets/app-icon.ts", {
+    id: "app-icon-maskable",
+  }),
+  route("manifest.webmanifest", "routes/app-assets/manifest.ts"),
+  ...[
+    "apple-touch-icon.png",
+    "app-icon-192.png",
+    "app-icon-512.png",
+    "app-icon-maskable-512.png",
+  ].map((path) =>
+    route(path, "routes/app-assets/app-icon-png.ts", { id: path }),
+  ),
 ] satisfies RouteConfig;

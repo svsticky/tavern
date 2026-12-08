@@ -14,6 +14,7 @@ describe("loadBoardThemeSettings", () => {
 
   afterEach(() => {
     document.documentElement.removeAttribute("style");
+    document.head.innerHTML = "";
   });
 
   it("applies the fetched value and counts a successfully loaded setting", async () => {
@@ -32,6 +33,23 @@ describe("loadBoardThemeSettings", () => {
     expect(
       document.documentElement.style.getPropertyValue("--board-primary"),
     ).toBe("#123456");
+    // The status bar of the installed app follows the board color.
+    expect(
+      document
+        .querySelector('meta[name="theme-color"]')
+        ?.getAttribute("content"),
+    ).toBe("#123456");
+  });
+
+  it("updates an existing theme-color meta tag instead of adding another", async () => {
+    document.head.innerHTML = '<meta name="theme-color" content="#fa6b20">';
+    const { applyThemeColorMeta } = await import("~/util/theme-settings");
+
+    applyThemeColorMeta("#abcdef");
+
+    const metas = document.querySelectorAll('meta[name="theme-color"]');
+    expect(metas).toHaveLength(1);
+    expect(metas[0].getAttribute("content")).toBe("#abcdef");
   });
 
   it("falls back to the default color when a setting errors", async () => {

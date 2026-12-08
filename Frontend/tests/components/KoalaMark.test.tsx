@@ -1,7 +1,10 @@
 import { render } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import KoalaMark, {
+  KOALA_MARK_DARK_MODE_STYLE,
   KOALA_MARK_PATHS,
+  koalaMarkAdaptiveSvgString,
+  koalaMarkPathsMarkup,
   koalaMarkSvgString,
 } from "~/components/KoalaMark";
 
@@ -51,5 +54,34 @@ describe("koalaMarkSvgString", () => {
     expect(svg.match(/<path /g)).toHaveLength(KOALA_MARK_PATHS.length);
     expect(svg.match(/fill="#abcdef"/g)).toHaveLength(2);
     expect(svg).not.toContain("var(--board-primary)");
+  });
+});
+
+describe("koalaMarkPathsMarkup", () => {
+  it("builds only paths, with the primary color on the ears", () => {
+    const markup = koalaMarkPathsMarkup("#abcdef");
+    expect(markup.startsWith("<path")).toBe(true);
+    expect(markup).not.toContain("<svg");
+    expect(markup.match(/fill="#abcdef"/g)).toHaveLength(2);
+    expect(markup).not.toContain("class=");
+  });
+
+  it("marks the dark outlines with a class when adaptive", () => {
+    const markup = koalaMarkPathsMarkup("#abcdef", true);
+    expect(markup).toContain('fill="#383735" class="k-f5f5f4"');
+    expect(markup).toContain('fill="#292623" class="k-e7e5e4"');
+  });
+});
+
+describe("koalaMarkAdaptiveSvgString", () => {
+  it("turns the outlines light in dark mode through a media query", () => {
+    const svg = koalaMarkAdaptiveSvgString("#abcdef");
+    expect(svg.startsWith("<svg")).toBe(true);
+    expect(svg).toContain(KOALA_MARK_DARK_MODE_STYLE);
+    expect(KOALA_MARK_DARK_MODE_STYLE).toContain(
+      "@media (prefers-color-scheme: dark)",
+    );
+    expect(KOALA_MARK_DARK_MODE_STYLE).toContain(".k-f5f5f4{fill:#f5f5f4}");
+    expect(svg.match(/<path /g)).toHaveLength(KOALA_MARK_PATHS.length);
   });
 });

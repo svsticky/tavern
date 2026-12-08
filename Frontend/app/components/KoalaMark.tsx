@@ -92,15 +92,54 @@ const KoalaMark = ({ primary = PRIMARY_CSS_VAR }: { primary?: string }) => (
  * @param {string} primary - A concrete color for the ear insides.
  */
 
+/** The dark outline colors of the mark and the light colors they become in dark mode. */
+const DARK_COLOR_MAP: Record<string, string> = {
+  "#383735": "#f5f5f4",
+  "#292623": "#e7e5e4",
+  "#292624": "#e7e5e4",
+  "#292523": "#e7e5e4",
+  "#2a2724": "#e7e5e4",
+};
+
+/**
+ * Builds the Koala logo as SVG paths only, without the surrounding `<svg>`,
+ * so it can be placed inside a larger image such as an app icon.
+ *
+ * @param {string} primary - A concrete color for the ear insides.
+ * @param {boolean} [adaptive] - When true, the dark outlines get a class that
+ * a `prefers-color-scheme: dark` rule (see {@link KOALA_MARK_DARK_MODE_STYLE})
+ * turns light, so one image works on light and dark backgrounds.
+ */
+export const koalaMarkPathsMarkup = (primary: string, adaptive = false) =>
+  KOALA_MARK_PATHS.map(({ d, fill }) => {
+    if (fill === PRIMARY) return `<path d="${d}" fill="${primary}"/>`;
+
+    const darkFill = DARK_COLOR_MAP[fill.toLowerCase()];
+    const className =
+      adaptive && darkFill ? ` class="k-${darkFill.slice(1)}"` : "";
+
+    return `<path d="${d}" fill="${fill}"${className}/>`;
+  }).join("");
+
+/** The style rule that turns the outlines of an adaptive mark light in dark mode. */
+export const KOALA_MARK_DARK_MODE_STYLE = `<style>@media (prefers-color-scheme: dark){${[
+  ...new Set(Object.values(DARK_COLOR_MAP)),
+]
+  .map((color) => `.k-${color.slice(1)}{fill:${color}}`)
+  .join("")}}</style>`;
+
+/**
+ * Builds a standalone SVG document of the Koala logo that follows the
+ * viewer's color scheme by itself, for the server-rendered favicon.
+ *
+ * @param {string} primary - A concrete color for the ear insides.
+ */
+export const koalaMarkAdaptiveSvgString = (primary: string) =>
+  `<svg version="1.1" width="1024" height="1024" viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg">${KOALA_MARK_DARK_MODE_STYLE}${koalaMarkPathsMarkup(primary, true)}</svg>`;
+
 /** Builds a standalone SVG document of the Koala logo. */
 export const koalaMarkSvgString = (primary: string, isDarkMode = false) => {
-  const darkColorMap: Record<string, string> = {
-    "#383735": "#f5f5f4",
-    "#292623": "#e7e5e4",
-    "#292624": "#e7e5e4",
-    "#292523": "#e7e5e4",
-    "#2a2724": "#e7e5e4",
-  };
+  const darkColorMap = DARK_COLOR_MAP;
 
   return `<svg version="1.1" width="1024" height="1024" viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg">${KOALA_MARK_PATHS.map(
     ({ d, fill }) => {

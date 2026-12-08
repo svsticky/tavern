@@ -18,11 +18,11 @@ import "./app.css";
 import { t } from "i18next";
 import Cookies from "js-cookie";
 import { recoverFromUnauthorized } from "./auth/unauthorized";
-import FaviconHandler from "./components/FavIconHandler";
 import StickyLoadingLogo from "./components/StickyLoadingLogo";
 import { AppProvider } from "./context/AppContext";
 import { getActiveAuthService } from "./layout/auth-service";
 import { getEnv } from "./util/config.utils";
+import { registerServiceWorker } from "./util/service-worker";
 import { printConsoleSignature } from "./util/signature.util";
 import {
   BOARD_THEME_SETTINGS_UPDATED_EVENT,
@@ -74,10 +74,9 @@ export const links: Route.LinksFunction = () => [
     rel: "stylesheet",
     href: "https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap",
   },
-  {
-    rel: "icon",
-    href: "/favicon.svg",
-  },
+  { rel: "icon", href: "/favicon.svg", type: "image/svg+xml" },
+  { rel: "manifest", href: "/manifest.webmanifest" },
+  { rel: "apple-touch-icon", href: "/apple-touch-icon.png", sizes: "180x180" },
 ];
 
 const getDocumentLanguage = () =>
@@ -91,6 +90,11 @@ export function Layout({ children }: { children: React.ReactNode }) {
         {import.meta.env.PROD && <script src="/env-config.js" />}
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <meta name="theme-color" content="#fa6b20" />
+        <meta name="mobile-web-app-capable" content="yes" />
+        <meta name="apple-mobile-web-app-capable" content="yes" />
+        <meta name="apple-mobile-web-app-title" content="Koala" />
+        <meta name="apple-mobile-web-app-status-bar-style" content="default" />
         <Meta />
         <Links />
       </head>
@@ -136,6 +140,7 @@ export default function App() {
     );
 
     setIsClient(true);
+    void registerServiceWorker();
     const checkI18n = () => {
       if (i18n.isInitialized && i18n.hasLoadedNamespace("translation")) {
         setI18nReady(true);
@@ -223,7 +228,6 @@ export default function App() {
 
   return (
     <AppProvider>
-      <FaviconHandler />
       {isClient && <Toaster position="bottom-right" />}
       <Outlet />
     </AppProvider>

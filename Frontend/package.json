@@ -17,6 +17,7 @@
     "@react-keycloak/web": "^3.4.0",
     "@react-router/node": "^7.18.5",
     "@react-router/serve": "^7.18.5",
+    "@resvg/resvg-js": "^2.6.2",
     "@tailwindcss/typography": "^0.5.19",
     "axios": "^1.13.6",
     "clsx": "^2.1.1",

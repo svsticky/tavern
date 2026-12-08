@@ -207,7 +207,8 @@ describe("RegisterForm", () => {
 
     const fields: [RegExp, string][] = [
       [/last_name/, "x"],
-      [/email/, "x"],
+      [/^email/, "x"],
+      [/repeat_email/, "x"],
       [/birth_date/, "2000-01-01"],
       [/^phone/, "x"],
       [/parent_phone_number/, "x"],

@@ -25,6 +25,7 @@ export type RegisterFormData = {
   firstname: string;
   lastname: string;
   email: string;
+  repeatEmail: string;
   birthDate: string;
   phone: string;
   parentPhone: string;
@@ -250,6 +251,10 @@ export const handleRegisterSubmit = async ({
       const enrollmentDateIso = selectedStartDate
         ? new Date(selectedStartDate).toISOString()
         : new Date().toISOString();
+
+      if (formData.email.toLowerCase() !== formData.repeatEmail.toLowerCase()) {
+        throw new Error(t("emails_do_not_match"));
+      }
 
       const payload: PostMemberDto = {
         firstName: formData.firstname,

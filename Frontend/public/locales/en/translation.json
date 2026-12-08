@@ -708,5 +708,7 @@
   "console_signature_title_2": "of the 20th Board of Study Association Sticky",
   "error_boundary_headline": "Oops!",
   "error_boundary_description": "An unexpected error occurred.",
-  "error_boundary_error": "Error"
+  "error_boundary_error": "Error",
+  "repeat_email": "Repeat email",
+  "emails_do_not_match": "Email addresses do not match"
 }

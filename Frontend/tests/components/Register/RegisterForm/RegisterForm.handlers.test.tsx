@@ -56,6 +56,7 @@ function baseFormData() {
     firstname: "Jane",
     lastname: "Doe",
     email: "jane@example.com",
+    repeatEmail: "jane@example.com",
     birthDate: "2000-01-01",
     phone: "0612345678",
     parentPhone: "",
@@ -341,6 +342,51 @@ describe("RegisterForm.handlers", () => {
       });
 
       expect(e.preventDefault).toHaveBeenCalledTimes(1);
+    });
+
+    it("does not register when the email addresses do not match", async () => {
+      const consoleError = vi
+        .spyOn(console, "error")
+        .mockImplementation(() => {});
+      const setLoading = vi.fn();
+
+      await handleRegisterSubmit({
+        e: makeEvent(),
+        isFormValid: true,
+        setLoading,
+        formData: { ...baseFormData(), repeatEmail: "other@example.com" },
+        selectedStudies: [1],
+        selectedStartDate: "2024-09-01",
+        subscribedMailinglistIds: [],
+        studies: [],
+        navigate,
+        mastersMustPay: false,
+      });
+
+      await waitFor(() => expect(setLoading).toHaveBeenLastCalledWith(false));
+      expect(postMembers).not.toHaveBeenCalled();
+      expect(navigate).not.toHaveBeenCalled();
+      consoleError.mockRestore();
+    });
+
+    it("treats email addresses that differ only in casing as matching", async () => {
+      postMembers.mockResolvedValue({ status: 201, data: { id: "member-1" } });
+
+      await handleRegisterSubmit({
+        e: makeEvent(),
+        isFormValid: true,
+        setLoading: vi.fn(),
+        formData: { ...baseFormData(), repeatEmail: "JANE@Example.com" },
+        selectedStudies: [1],
+        selectedStartDate: "2024-09-01",
+        subscribedMailinglistIds: [],
+        studies: [{ id: 1, title: "Master CS", type: "Master" } as Study],
+        navigate,
+        mastersMustPay: false,
+      });
+
+      await waitFor(() => expect(postMembers).toHaveBeenCalledTimes(1));
+      expect(postMembers.mock.calls[0][0].body.email).toBe("jane@example.com");
     });
 
     it("redirects to checkout when masters must pay is true", async () => {

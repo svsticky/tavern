@@ -50,6 +50,7 @@ export default function RegisterForm({ className }: { className?: string }) {
     firstname: "",
     lastname: "",
     email: "",
+    repeatEmail: "",
     birthDate: "",
     phone: "",
     parentPhone: "",
@@ -235,6 +236,17 @@ export default function RegisterForm({ className }: { className?: string }) {
             name="email"
             type="email"
             value={formData.email}
+            onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
+              handleRegisterInputChange(e, setFormData)
+            }
+            disabled={loading}
+            required
+          />
+          <Input
+            label={t("repeat_email")}
+            name="repeatEmail"
+            type="email"
+            value={formData.repeatEmail}
             onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
               handleRegisterInputChange(e, setFormData)
             }

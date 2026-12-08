@@ -708,5 +708,7 @@
   "console_signature_title_2": "der Studievereniging Sticky",
   "error_boundary_headline": "Oeps!",
   "error_boundary_description": "Er is een onverwachte fout opgetreden.",
-  "error_boundary_error": "Fout"
+  "error_boundary_error": "Fout",
+  "repeat_email": "Herhaal e-mail",
+  "emails_do_not_match": "E-mailadressen komen niet overeen"
 }

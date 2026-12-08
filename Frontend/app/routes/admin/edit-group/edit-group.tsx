@@ -1,13 +1,16 @@
 import { t } from "i18next";
-import { PlusIcon, RefreshCwIcon } from "lucide-react";
+import { PlugIcon, PlusIcon, Settings2Icon } from "lucide-react";
 import type React from "react";
 import { useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router";
-import type {
-  GroupMembershipResponseDto,
-  MemberResponseDto,
-  RoleAlias,
+import {
+  type GroupMembershipResponseDto,
+  getConnectors,
+  getConnectorsGroupConnections,
+  type MemberResponseDto,
+  type RoleAlias,
 } from "~/api";
+import GroupConnectionsPanel from "~/components/Connectors/GroupConnectionsPanel";
 import SearchMemberOverlay from "~/components/Member/SearchMemberOverlay";
 import CreateRoleOverlay from "~/components/Roles/CreateRoleOverlay/CreateRoleOverlay";
 import BorderedTile from "~/components/Tiles/BorderedTile";
@@ -30,7 +33,6 @@ import {
   handleGroupProfilePictureUpload,
   handleRoleAliasAdded,
   handleSaveGroup,
-  handleSyncDirectoryGroup,
   handleUpdateGroupRole,
   loadGroupData,
   loadGroupMemberships,
@@ -70,8 +72,10 @@ export default function EditGroupPage() {
   const [addRoleModalIsOpen, setAddRoleModalIsOpen] = useState(false);
   const [loadingMemberships, setLoadingMemberships] = useState(false);
   const [loadingChangeRole, setLoadingChangeRole] = useState(false);
-  const [syncing, setSyncing] = useState(false);
-  const [savedDirectoryGroupEmail, setSavedDirectoryGroupEmail] = useState("");
+  const [activeTab, setActiveTab] = useState<"general" | "connectors">(
+    "general",
+  );
+  const [showConnectorsTab, setShowConnectorsTab] = useState(false);
 
   const [formData, setFormData] = useState<EditGroupFormData>({
     Name: "",
@@ -79,12 +83,11 @@ export default function EditGroupPage() {
     DefaultGLAccount: "",
     DefaultCostCenter: "",
     DefaultCostUnit: "",
-    DirectoryGroupEmail: "",
     Active: false,
   });
 
   const navigate = useNavigate();
-  const { committeeCreationDate, boardGroupId, directoryEnabled } = useApp();
+  const { committeeCreationDate, boardGroupId } = useApp();
 
   const maxYear = getCommitteeYear(committeeCreationDate);
 
@@ -185,7 +188,6 @@ export default function EditGroupPage() {
     const cleanupPromise = loadGroupData({
       id,
       setFormData,
-      setSavedDirectoryGroupEmail,
       setGroupPictureSrc,
       setRoleAliases,
       setLoading,
@@ -203,6 +205,38 @@ export default function EditGroupPage() {
       setEnrollments,
     );
   }, [id, selectedYear]);
+
+  useEffect(() => {
+    if (!id) return;
+    let cancelled = false;
+
+    Promise.all([
+      getConnectors(),
+      getConnectorsGroupConnections({ query: { groupId: id } }),
+    ])
+      .then(([connectorsRes, groupConnsRes]) => {
+        if (cancelled) return;
+        const hasEnabledConnector = (connectorsRes?.data ?? []).some(
+          (c) => c.enabled,
+        );
+        const hasExistingConnection = (groupConnsRes?.data ?? []).length > 0;
+        const visible = hasEnabledConnector || hasExistingConnection;
+        setShowConnectorsTab(visible);
+        if (!visible) {
+          setActiveTab("general");
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setShowConnectorsTab(false);
+          setActiveTab("general");
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [id]);
 
   if (loading) return t("loading");
 
@@ -239,132 +273,142 @@ export default function EditGroupPage() {
           />
         </div>
 
-        <Form className="w-full space-y-8">
-          <FormSection title={t("group_info")} columns={2}>
-            <Input
-              label={t("group_name")}
-              value={formData.Name}
-              onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
-                setFormData({ ...formData, Name: e.target.value })
-              }
-              required
-            />
-            <Select
-              label={t("group_type")}
-              value={formData.Type}
-              key="Type"
-              onChange={(e: React.ChangeEvent<HTMLSelectElement>) =>
-                setFormData({ ...formData, Type: e.target.value })
-              }
-              options={[
-                { value: "Committee", label: t("committee") },
-                { value: "WorkingGroup", label: t("working_group") },
-                { value: "Dispute", label: t("dispute") },
-              ]}
-            />
-            <Input
-              label={t("gl_account_id")}
-              value={formData.DefaultGLAccount}
-              onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
-                setFormData({ ...formData, DefaultGLAccount: e.target.value })
-              }
-            />
-            <Input
-              label={t("cost_center_id")}
-              value={formData.DefaultCostCenter}
-              onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
-                setFormData({ ...formData, DefaultCostCenter: e.target.value })
-              }
-            />
-            <Input
-              label={t("cost_unit_id")}
-              value={formData.DefaultCostUnit}
-              onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
-                setFormData({ ...formData, DefaultCostUnit: e.target.value })
-              }
-            />
-            {directoryEnabled && (
-              <div className="flex flex-col gap-2">
+        <div className="w-full space-y-6">
+          {showConnectorsTab && (
+            <div
+              className="flex gap-2 border-b border-slate-200 pb-3"
+              role="tablist"
+            >
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeTab === "general"}
+                onClick={() => setActiveTab("general")}
+                className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition-colors cursor-pointer ${
+                  activeTab === "general"
+                    ? "bg-(--board-primary) text-white shadow-sm"
+                    : "bg-slate-100 text-slate-700 hover:bg-slate-200"
+                }`}
+              >
+                <Settings2Icon className="w-4 h-4" />
+                {t("general")}
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeTab === "connectors"}
+                onClick={() => setActiveTab("connectors")}
+                className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition-colors cursor-pointer ${
+                  activeTab === "connectors"
+                    ? "bg-(--board-primary) text-white shadow-sm"
+                    : "bg-slate-100 text-slate-700 hover:bg-slate-200"
+                }`}
+              >
+                <PlugIcon className="w-4 h-4" />
+                {t("connectors")}
+              </button>
+            </div>
+          )}
+
+          {activeTab === "general" || !showConnectorsTab ? (
+            <Form className="w-full space-y-8">
+              <FormSection title={t("group_info")} columns={2}>
                 <Input
-                  label={t("directory_group_email")}
-                  value={formData.DirectoryGroupEmail}
-                  placeholder="committee@example.org"
+                  label={t("group_name")}
+                  value={formData.Name}
+                  onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
+                    setFormData({ ...formData, Name: e.target.value })
+                  }
+                  required
+                />
+                <Select
+                  label={t("group_type")}
+                  value={formData.Type}
+                  key="Type"
+                  onChange={(e: React.ChangeEvent<HTMLSelectElement>) =>
+                    setFormData({ ...formData, Type: e.target.value })
+                  }
+                  options={[
+                    { value: "Committee", label: t("committee") },
+                    { value: "WorkingGroup", label: t("working_group") },
+                    { value: "Dispute", label: t("dispute") },
+                  ]}
+                />
+                <Input
+                  label={t("gl_account_id")}
+                  value={formData.DefaultGLAccount}
                   onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
                     setFormData({
                       ...formData,
-                      DirectoryGroupEmail: e.target.value,
+                      DefaultGLAccount: e.target.value,
                     })
                   }
                 />
-                {savedDirectoryGroupEmail && (
-                  <Button
-                    type="button"
-                    variant="secondary"
-                    className="w-fit text-xs flex items-center gap-1.5"
-                    onClick={() => handleSyncDirectoryGroup(id, setSyncing)}
-                    disabled={
-                      syncing ||
-                      loading ||
-                      (formData.DirectoryGroupEmail?.trim() ?? "") !==
-                        savedDirectoryGroupEmail
-                    }
-                  >
-                    <RefreshCwIcon
-                      className={`w-3.5 h-3.5 ${syncing ? "animate-spin" : ""}`}
-                    />
-                    {t("sync_directory_group")}
-                  </Button>
-                )}
-              </div>
-            )}
-            <Input
-              label={t("active")}
-              type="checkbox"
-              checked={formData.Active}
-              key="Active"
-              onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
-                setFormData({ ...formData, Active: e.target.checked })
-              }
-            />
-          </FormSection>
+                <Input
+                  label={t("cost_center_id")}
+                  value={formData.DefaultCostCenter}
+                  onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
+                    setFormData({
+                      ...formData,
+                      DefaultCostCenter: e.target.value,
+                    })
+                  }
+                />
+                <Input
+                  label={t("cost_unit_id")}
+                  value={formData.DefaultCostUnit}
+                  onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
+                    setFormData({
+                      ...formData,
+                      DefaultCostUnit: e.target.value,
+                    })
+                  }
+                />
+                <Input
+                  label={t("active")}
+                  type="checkbox"
+                  checked={formData.Active}
+                  key="Active"
+                  onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
+                    setFormData({ ...formData, Active: e.target.checked })
+                  }
+                />
+              </FormSection>
 
-          <Button
-            onClick={() =>
-              handleSaveGroup(
-                id,
-                formData,
-                setSaving,
-                setSavedDirectoryGroupEmail,
-              )
-            }
-            disabled={saving}
-          >
-            {saving ? t("saving") : t("save")}
-          </Button>
-
-          <section>
-            <FormHeader title={t("group_enrollments")}>
               <Button
-                variant="secondary"
-                onClick={() => setAddRoleModalIsOpen(true)}
-                type="button"
+                onClick={() => handleSaveGroup(id, formData, setSaving)}
+                disabled={saving}
               >
-                {t("add_role")}
+                {saving ? t("saving") : t("save")}
               </Button>
-            </FormHeader>
-            <BorderedTile>
-              <DataTableTile
-                data={loadingMemberships ? [] : enrollments}
-                columns={enrollmentColumns}
-                emptyText={t("no_enrollments_found")}
-                mobileActionsPosition="top"
-                onRowClick={(item) =>
-                  navigate(`/admin/members/${item.memberId}`)
-                }
-              />
-            </BorderedTile>
-          </section>
-        </Form>
+
+              <section>
+                <FormHeader title={t("group_enrollments")}>
+                  <Button
+                    variant="secondary"
+                    onClick={() => setAddRoleModalIsOpen(true)}
+                    type="button"
+                  >
+                    {t("add_role")}
+                  </Button>
+                </FormHeader>
+                <BorderedTile>
+                  <DataTableTile
+                    data={loadingMemberships ? [] : enrollments}
+                    columns={enrollmentColumns}
+                    emptyText={t("no_enrollments_found")}
+                    mobileActionsPosition="top"
+                    onRowClick={(item) =>
+                      navigate(`/admin/members/${item.memberId}`)
+                    }
+                  />
+                </BorderedTile>
+              </section>
+            </Form>
+          ) : (
+            id !== null && <GroupConnectionsPanel groupId={id} />
+          )}
+        </div>
 
         <Modal
           isOpen={addEnrollmentModalIsOpen}

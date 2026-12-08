@@ -4,7 +4,6 @@ import type { GroupType } from "~/api";
 import Button from "~/components/UI/Button";
 import Input from "~/components/UI/Input";
 import Select from "~/components/UI/Select";
-import { useApp } from "~/context/AppContext";
 import Form from "../../UI/Form/Form";
 import {
   type CreateGroupFormData,
@@ -27,7 +26,6 @@ export default function CreateGroupOverlay({
 }: {
   onSuccess: () => void;
 }) {
-  const { directoryEnabled } = useApp();
   const [loading, setLoading] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
@@ -35,7 +33,6 @@ export default function CreateGroupOverlay({
   const [formData, setFormData] = useState<CreateGroupFormData>({
     name: "",
     type: "Committee",
-    directoryGroupEmail: "",
     groupPicture: null as File | null,
   });
 
@@ -101,17 +98,6 @@ export default function CreateGroupOverlay({
           { value: "Dispute", label: t("dispute") },
         ]}
       />
-
-      {directoryEnabled && (
-        <Input
-          label={t("directory_group_email")}
-          value={formData.directoryGroupEmail}
-          placeholder="committee@example.org"
-          onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
-            setFormData({ ...formData, directoryGroupEmail: e.target.value })
-          }
-        />
-      )}
 
       <Button
         variant="primary"

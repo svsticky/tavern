@@ -30,7 +30,7 @@ namespace Backend.Services.Domain
         IMemoryCache memoryCache,
         ILogger<MemberService> logger,
         IEnumerable<INameChangedListener> nameChangedListeners,
-        DirectoryOutboxWorker? directoryOutboxWorker = null
+        ConnectorOutboxWorker? connectorOutboxWorker = null
     ) : IMemberService
     {
         /// <inheritdoc />
@@ -174,14 +174,21 @@ namespace Backend.Services.Domain
 
                 // Anonymize member PII while retaining foreign keys and financial history
                 var oldEmail = member.Email;
-                var oldDirectoryEmail = member.GetDirectoryEmail();
 
                 mailSubscriptionOutboxWorker.EnqueueDeleteTask(oldEmail, db);
-                directoryOutboxWorker?.EnqueueRemoveMemberFromActiveGroupsTask(member.Id, oldDirectoryEmail, db);
+                connectorOutboxWorker?.EnqueueMemberDeletedTasks(member, db);
+
+                var memberConnectorConnections = await db.MemberConnectorConnections
+                    .Where(mc => mc.MemberId == member.Id)
+                    .ToListAsync(cancellationToken);
+                if (memberConnectorConnections.Count > 0)
+                {
+                    db.MemberConnectorConnections.RemoveRange(memberConnectorConnections);
+                }
+
                 member.FirstName = "Deleted";
                 member.LastName = "Member";
                 member.Email = $"deleted-{member.Id}@deleted.local";
-                member.DirectoryEmailOverride = null;
                 member.StudentNumber = $"DELETED-{member.Id}";
                 member.PhoneNumber = "0000000000";
                 member.ParentPhoneNumber = null;
@@ -263,12 +270,10 @@ namespace Backend.Services.Domain
             using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
 
             var (oldFirstName, oldLastName) = (member.FirstName, member.LastName);
-            var oldEffectiveDirEmail = member.GetDirectoryEmail();
 
             try
             {
                 patchDoc.ApplyTo(member);
-                member.DirectoryEmailOverride = NormalizeOptionalEmail(member.DirectoryEmailOverride);
                 StateValidator.Validate(member);
 
                 // Always sync to Keycloak, not just when the name changed.
@@ -277,12 +282,6 @@ namespace Backend.Services.Domain
                 if (member.FirstName != oldFirstName || member.LastName != oldLastName)
                 {
                     nameChangedListeners.NotifyNameChanged(member, db);
-                }
-
-                var newEffectiveDirEmail = member.GetDirectoryEmail();
-                if (!string.Equals(oldEffectiveDirEmail, newEffectiveDirEmail, StringComparison.OrdinalIgnoreCase))
-                {
-                    directoryOutboxWorker?.EnqueueMigrateMemberEmailForActiveGroupsTask(member.Id, oldEffectiveDirEmail, newEffectiveDirEmail, db);
                 }
 
                 await db.SaveChangesAsync(cancellationToken);
@@ -321,7 +320,6 @@ namespace Backend.Services.Domain
             }
 
             var (oldFirstName, oldLastName) = (member.FirstName, member.LastName);
-            var oldEffectiveDirEmail = member.GetDirectoryEmail();
 
             try
             {
@@ -334,12 +332,6 @@ namespace Backend.Services.Domain
                 if (member.FirstName != oldFirstName || member.LastName != oldLastName)
                 {
                     nameChangedListeners.NotifyNameChanged(member, db);
-                }
-
-                var newEffectiveDirEmail = member.GetDirectoryEmail();
-                if (!string.Equals(oldEffectiveDirEmail, newEffectiveDirEmail, StringComparison.OrdinalIgnoreCase))
-                {
-                    directoryOutboxWorker?.EnqueueMigrateMemberEmailForActiveGroupsTask(member.Id, oldEffectiveDirEmail, newEffectiveDirEmail, db);
                 }
 
                 await db.SaveChangesAsync(cancellationToken);
@@ -588,8 +580,7 @@ namespace Backend.Services.Domain
                 PreferredLanguage = dto.PreferredLanguage,
                 RegisteredOn = DateTimeOffset.UtcNow,
                 StudyEnrollments = new List<StudyEnrollment>(),
-                Begunstiger = dto.Begunstiger != null ? dto.Begunstiger.Value : false,
-                DirectoryEmailOverride = NormalizeOptionalEmail(dto.DirectoryEmailOverride)
+                Begunstiger = dto.Begunstiger != null ? dto.Begunstiger.Value : false
             };
         }
 
@@ -637,11 +628,7 @@ namespace Backend.Services.Domain
             member.EreLid = dto.EreLid;
             member.Begunstiger = dto.Begunstiger;
             member.Suspended = dto.Suspended;
-            member.DirectoryEmailOverride = NormalizeOptionalEmail(dto.DirectoryEmailOverride);
         }
-
-        private static string? NormalizeOptionalEmail(string? email) =>
-            string.IsNullOrWhiteSpace(email) ? null : email.Trim();
 
         private void AddStudyEnrollments(Guid memberId, IEnumerable<PostStudyEnrollmentDTO> studyEnrollments)
         {

@@ -25,8 +25,6 @@ interface AppContextType {
   setFinancialYearStartDate: (date: string) => void;
   committeeCreationDate: string | null;
   setCommitteeCreationDate: (date: string) => void;
-  directoryEnabled: boolean;
-  setDirectoryEnabled: (enabled: boolean) => void;
   member: MemberResponseDto | null;
   setMember: React.Dispatch<React.SetStateAction<MemberResponseDto | null>>;
 }
@@ -59,7 +57,6 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
   const [committeeCreationDate, setCommitteeCreationDate] = useState<
     string | null
   >(null);
-  const [directoryEnabled, setDirectoryEnabled] = useState(false);
   const [member, setMember] = useState<MemberResponseDto | null>(null);
 
   return (
@@ -73,8 +70,6 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
         setFinancialYearStartDate,
         committeeCreationDate,
         setCommitteeCreationDate,
-        directoryEnabled,
-        setDirectoryEnabled,
         member,
         setMember,
       }}

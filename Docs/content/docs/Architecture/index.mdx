@@ -21,7 +21,7 @@ graph TD
         IMail["AbstractMailService"] -->|Default| Mailgun["Mailgun / SMTP"]
         IAcct["IAccountingToolService"] -->|Default| Exact["Exact Online"]
         IMailSub["IMailSubscriptionService"] -->|Default| MailChimp["MailChimp"]
-        IDir["IDirectoryGroupSyncService"] -->|Default| GWS["Google Workspace"]
+        IConn["IConnectorProviderRegistry"] --> GWS["Google Workspace"]
     end
 
     Client -->|1. Authenticate| IAuth
@@ -44,7 +44,7 @@ Select one of the following architectural breakdowns to learn more:
 
 * **[Backend Architecture](./Architecture/Backend)**
   Detailed layout of the ASP.NET Core Web API layers, transactional outbox pattern, and pluggable integration interfaces.
-* **[Directory Synchronization](./Architecture/DirectorySync)**
+* **[External Connectors](./Architecture/Connectors)**
   Configuration, outbox workflow, safety guarantees, and provider abstraction for syncing active Tavern groups with external directories (e.g., Google Workspace).
 * **[Frontend Architecture](./Architecture/Frontend)**
   Visual design system, state tracking, and integration with authentication providers on the client.

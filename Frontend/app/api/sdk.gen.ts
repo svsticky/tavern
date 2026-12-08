@@ -2,7 +2,7 @@
 
 import { type Client, type ClientMeta, formDataBodySerializer, type Options as Options2, type RequestResult, type TDataShape, urlSearchParamsBodySerializer } from './client';
 import { client } from './client.gen';
-import type { DeleteActivitiesByIdData, DeleteActivitiesByIdErrors, DeleteActivitiesByIdResponses, DeleteAnnouncementsByIdData, DeleteAnnouncementsByIdErrors, DeleteAnnouncementsByIdResponses, DeleteEnrollmentsByActivityIdByMemberIdData, DeleteEnrollmentsByActivityIdByMemberIdErrors, DeleteEnrollmentsByActivityIdByMemberIdResponses, DeleteExternallinksByIdData, DeleteExternallinksByIdErrors, DeleteExternallinksByIdResponses, DeleteGroupmembershipsByIdData, DeleteGroupmembershipsByIdErrors, DeleteGroupmembershipsByIdResponses, DeleteGroupsByIdData, DeleteGroupsByIdErrors, DeleteGroupsByIdResponses, DeleteMailinglistsByIdData, DeleteMailinglistsByIdErrors, DeleteMailinglistsByIdResponses, DeleteMembersByIdData, DeleteMembersByIdErrors, DeleteMembersByIdProfilePictureData, DeleteMembersByIdProfilePictureErrors, DeleteMembersByIdProfilePictureResponses, DeleteMembersByIdResponses, DeleteRegisterreasonsByIdData, DeleteRegisterreasonsByIdErrors, DeleteRegisterreasonsByIdResponses, DeleteRegisterslidesByIdData, DeleteRegisterslidesByIdErrors, DeleteRegisterslidesByIdResponses, DeleteRegistrationdocumentsByIdData, DeleteRegistrationdocumentsByIdErrors, DeleteRegistrationdocumentsByIdResponses, DeleteRolealiasesByIdData, DeleteRolealiasesByIdErrors, DeleteRolealiasesByIdResponses, DeleteRolesByIdData, DeleteRolesByIdErrors, DeleteRolesByIdResponses, DeleteSettingsByIdData, DeleteSettingsByIdErrors, DeleteSettingsByIdResponses, DeleteStudiesByIdData, DeleteStudiesByIdErrors, DeleteStudiesByIdResponses, DeleteStudyenrollmentsByIdData, DeleteStudyenrollmentsByIdErrors, DeleteStudyenrollmentsByIdResponses, GetActivitiesByIdData, GetActivitiesByIdEnrollmentsExportData, GetActivitiesByIdEnrollmentsExportErrors, GetActivitiesByIdEnrollmentsExportResponses, GetActivitiesByIdErrors, GetActivitiesByIdPosterData, GetActivitiesByIdPosterDownloadData, GetActivitiesByIdPosterDownloadErrors, GetActivitiesByIdPosterDownloadResponses, GetActivitiesByIdPosterErrors, GetActivitiesByIdPosterResponses, GetActivitiesByIdResponses, GetActivitiesData, GetActivitiesErrors, GetActivitiesResponses, GetAnnouncementsByIdData, GetAnnouncementsByIdErrors, GetAnnouncementsByIdResponses, GetAnnouncementsData, GetAnnouncementsErrors, GetAnnouncementsResponses, GetCalendarsByCalendarIdData, GetCalendarsByCalendarIdErrors, GetCalendarsByCalendarIdResponses, GetCalendarsMeData, GetCalendarsMeErrors, GetCalendarsMeResponses, GetEnrollmentsByActivityIdByMemberIdData, GetEnrollmentsByActivityIdByMemberIdErrors, GetEnrollmentsByActivityIdByMemberIdResponses, GetEnrollmentsData, GetEnrollmentsErrors, GetEnrollmentsResponses, GetExternallinksByIdData, GetExternallinksByIdErrors, GetExternallinksByIdIconData, GetExternallinksByIdIconErrors, GetExternallinksByIdIconResponses, GetExternallinksByIdResponses, GetExternallinksData, GetExternallinksErrors, GetExternallinksResponses, GetGroupmembershipsByIdData, GetGroupmembershipsByIdErrors, GetGroupmembershipsByIdResponses, GetGroupmembershipsData, GetGroupmembershipsErrors, GetGroupmembershipsResponses, GetGroupsByIdData, GetGroupsByIdErrors, GetGroupsByIdGroupPictureData, GetGroupsByIdGroupPictureErrors, GetGroupsByIdGroupPictureResponses, GetGroupsByIdResponses, GetGroupsData, GetGroupsErrors, GetGroupsResponses, GetMailinglistsAddableData, GetMailinglistsAddableErrors, GetMailinglistsAddableResponses, GetMailinglistsCuratedData, GetMailinglistsCuratedErrors, GetMailinglistsCuratedResponses, GetMailinglistsData, GetMailinglistsErrors, GetMailinglistsResponses, GetMembersByIdData, GetMembersByIdErrors, GetMembersByIdMailinglistsData, GetMembersByIdMailinglistsErrors, GetMembersByIdMailinglistsResponses, GetMembersByIdProfilePictureData, GetMembersByIdProfilePictureErrors, GetMembersByIdProfilePictureResponses, GetMembersByIdResponses, GetMembersData, GetMembersErrors, GetMembersResponses, GetPaymentsEnrollmentByIdData, GetPaymentsEnrollmentByIdErrors, GetPaymentsEnrollmentByIdResponses, GetPaymentsEnrollmentData, GetPaymentsEnrollmentErrors, GetPaymentsEnrollmentResponses, GetPaymentsExportData, GetPaymentsExportErrors, GetPaymentsExportResponses, GetPaymentsMemberByFromUserIdStatusData, GetPaymentsMemberByFromUserIdStatusErrors, GetPaymentsMemberByFromUserIdStatusResponses, GetPaymentsMembershipByIdData, GetPaymentsMembershipByIdErrors, GetPaymentsMembershipByIdResponses, GetPaymentsMembershipData, GetPaymentsMembershipErrors, GetPaymentsMembershipResponses, GetPaymentsOverpaidData, GetPaymentsOverpaidErrors, GetPaymentsOverpaidResponses, GetPaymentsUnpaidData, GetPaymentsUnpaidErrors, GetPaymentsUnpaidResponses, GetProfilepictureViewByPathData, GetProfilepictureViewByPathErrors, GetProfilepictureViewByPathResponses, GetRegisterreasonsByIdData, GetRegisterreasonsByIdErrors, GetRegisterreasonsByIdIconData, GetRegisterreasonsByIdIconErrors, GetRegisterreasonsByIdIconResponses, GetRegisterreasonsByIdResponses, GetRegisterreasonsData, GetRegisterreasonsErrors, GetRegisterreasonsResponses, GetRegisterslidesByIdData, GetRegisterslidesByIdErrors, GetRegisterslidesByIdImageData, GetRegisterslidesByIdImageErrors, GetRegisterslidesByIdImageResponses, GetRegisterslidesByIdResponses, GetRegisterslidesData, GetRegisterslidesErrors, GetRegisterslidesResponses, GetRegistrationdocumentsByIdData, GetRegistrationdocumentsByIdErrors, GetRegistrationdocumentsByIdResponses, GetRegistrationdocumentsData, GetRegistrationdocumentsErrors, GetRegistrationdocumentsResponses, GetRolealiasesByIdData, GetRolealiasesByIdErrors, GetRolealiasesByIdResponses, GetRolealiasesData, GetRolealiasesErrors, GetRolealiasesResponses, GetRolesByIdData, GetRolesByIdErrors, GetRolesByIdResponses, GetRolesData, GetRolesErrors, GetRolesResponses, GetSettingsByIdData, GetSettingsByIdErrors, GetSettingsByIdResponses, GetSettingsData, GetSettingsErrors, GetSettingsResponses, GetStatisticsByStatisticData, GetStatisticsByStatisticErrors, GetStatisticsByStatisticResponses, GetStatisticsData, GetStatisticsErrors, GetStatisticsResponses, GetStudiesByIdData, GetStudiesByIdErrors, GetStudiesByIdResponses, GetStudiesData, GetStudiesErrors, GetStudiesResponses, GetStudyenrollmentsByIdData, GetStudyenrollmentsByIdErrors, GetStudyenrollmentsByIdResponses, GetStudyenrollmentsData, GetStudyenrollmentsErrors, GetStudyenrollmentsResponses, HeadCalendarsByCalendarIdData, HeadCalendarsByCalendarIdErrors, HeadCalendarsByCalendarIdResponses, PatchActivitiesByIdData, PatchActivitiesByIdErrors, PatchActivitiesByIdResponses, PatchAnnouncementsByIdData, PatchAnnouncementsByIdErrors, PatchAnnouncementsByIdResponses, PatchEnrollmentsByActivityIdByMemberIdData, PatchEnrollmentsByActivityIdByMemberIdErrors, PatchEnrollmentsByActivityIdByMemberIdResponses, PatchGroupmembershipsByIdData, PatchGroupmembershipsByIdErrors, PatchGroupmembershipsByIdResponses, PatchGroupsByIdData, PatchGroupsByIdErrors, PatchGroupsByIdResponses, PatchMailinglistsByIdData, PatchMailinglistsByIdErrors, PatchMailinglistsByIdResponses, PatchMembersByIdData, PatchMembersByIdErrors, PatchMembersByIdResponses, PatchRolealiasesByIdData, PatchRolealiasesByIdErrors, PatchRolealiasesByIdResponses, PatchRolesByIdData, PatchRolesByIdErrors, PatchRolesByIdResponses, PatchSettingsByIdData, PatchSettingsByIdErrors, PatchSettingsByIdResponses, PatchSpecificationanswersByAnswerIdData, PatchSpecificationanswersByAnswerIdErrors, PatchSpecificationanswersByAnswerIdResponses, PatchStudiesByIdData, PatchStudiesByIdErrors, PatchStudiesByIdResponses, PatchStudyenrollmentsByIdData, PatchStudyenrollmentsByIdErrors, PatchStudyenrollmentsByIdResponses, PostActivitiesByIdPosterData, PostActivitiesByIdPosterErrors, PostActivitiesByIdPosterResponses, PostActivitiesData, PostActivitiesErrors, PostActivitiesResponses, PostAnnouncementsData, PostAnnouncementsErrors, PostAnnouncementsResponses, PostCalendarsMeRotateData, PostCalendarsMeRotateErrors, PostCalendarsMeRotateResponses, PostEnrollmentsData, PostEnrollmentsErrors, PostEnrollmentsResponses, PostExternallinksByIdIconData, PostExternallinksByIdIconErrors, PostExternallinksByIdIconResponses, PostExternallinksData, PostExternallinksErrors, PostExternallinksResponses, PostGroupmembershipsData, PostGroupmembershipsErrors, PostGroupmembershipsResponses, PostGroupsByIdGroupPictureData, PostGroupsByIdGroupPictureErrors, PostGroupsByIdGroupPictureResponses, PostGroupsByIdSyncDirectoryData, PostGroupsByIdSyncDirectoryErrors, PostGroupsByIdSyncDirectoryResponses, PostGroupsData, PostGroupsErrors, PostGroupsPromoteBoardData, PostGroupsPromoteBoardErrors, PostGroupsPromoteBoardResponses, PostGroupsResponses, PostMailinglistsData, PostMailinglistsErrors, PostMailinglistsResponses, PostMailsActivityData, PostMailsActivityErrors, PostMailsActivityResponses, PostMailsNormalData, PostMailsNormalErrors, PostMailsNormalResponses, PostMembersByIdActivationEmailData, PostMembersByIdActivationEmailErrors, PostMembersByIdActivationEmailResponses, PostMembersData, PostMembersErrors, PostMembersResponses, PostMembersWebhookRefreshEmailData, PostMembersWebhookRefreshEmailErrors, PostMembersWebhookRefreshEmailResponses, PostPaymentsActivityData, PostPaymentsActivityErrors, PostPaymentsActivityResponses, PostPaymentsBegunstigerData, PostPaymentsBegunstigerErrors, PostPaymentsBegunstigerResponses, PostPaymentsMembershipData, PostPaymentsMembershipErrors, PostPaymentsMembershipResponses, PostPaymentsWebhookData, PostPaymentsWebhookErrors, PostPaymentsWebhookResponses, PostProfilepictureByIdProfilePictureData, PostProfilepictureByIdProfilePictureErrors, PostProfilepictureByIdProfilePictureResponses, PostRegisterreasonsByIdIconData, PostRegisterreasonsByIdIconErrors, PostRegisterreasonsByIdIconResponses, PostRegisterreasonsData, PostRegisterreasonsErrors, PostRegisterreasonsResponses, PostRegisterslidesByIdImageData, PostRegisterslidesByIdImageErrors, PostRegisterslidesByIdImageResponses, PostRegisterslidesData, PostRegisterslidesErrors, PostRegisterslidesResponses, PostRegistrationdocumentsData, PostRegistrationdocumentsErrors, PostRegistrationdocumentsResponses, PostRolealiasesData, PostRolealiasesErrors, PostRolealiasesResponses, PostRolesData, PostRolesErrors, PostRolesResponses, PostSettingsData, PostSettingsErrors, PostSettingsResponses, PostStudiesData, PostStudiesErrors, PostStudiesResponses, PostStudyenrollmentsData, PostStudyenrollmentsErrors, PostStudyenrollmentsResponses, PutActivitiesByIdData, PutActivitiesByIdErrors, PutActivitiesByIdResponses, PutAnnouncementsByIdData, PutAnnouncementsByIdErrors, PutAnnouncementsByIdResponses, PutEnrollmentsByActivityIdByMemberIdData, PutEnrollmentsByActivityIdByMemberIdErrors, PutEnrollmentsByActivityIdByMemberIdResponses, PutExternallinksByIdData, PutExternallinksByIdErrors, PutExternallinksByIdResponses, PutGroupmembershipsByIdData, PutGroupmembershipsByIdErrors, PutGroupmembershipsByIdResponses, PutGroupsByIdData, PutGroupsByIdErrors, PutGroupsByIdResponses, PutMembersByIdData, PutMembersByIdErrors, PutMembersByIdMailinglistsData, PutMembersByIdMailinglistsErrors, PutMembersByIdMailinglistsResponses, PutMembersByIdResponses, PutRegisterreasonsByIdData, PutRegisterreasonsByIdErrors, PutRegisterreasonsByIdResponses, PutRegisterslidesByIdData, PutRegisterslidesByIdErrors, PutRegisterslidesByIdResponses, PutRegistrationdocumentsByIdData, PutRegistrationdocumentsByIdErrors, PutRegistrationdocumentsByIdResponses, PutRolealiasesByIdData, PutRolealiasesByIdErrors, PutRolealiasesByIdResponses, PutRolesByIdData, PutRolesByIdErrors, PutRolesByIdResponses, PutSettingsByIdData, PutSettingsByIdErrors, PutSettingsByIdResponses, PutStudiesByIdData, PutStudiesByIdErrors, PutStudiesByIdResponses } from './types.gen';
+import type { DeleteActivitiesByIdData, DeleteActivitiesByIdErrors, DeleteActivitiesByIdResponses, DeleteAnnouncementsByIdData, DeleteAnnouncementsByIdErrors, DeleteAnnouncementsByIdResponses, DeleteConnectorsByIdData, DeleteConnectorsByIdErrors, DeleteConnectorsByIdResponses, DeleteConnectorsGroupConnectionsByIdData, DeleteConnectorsGroupConnectionsByIdErrors, DeleteConnectorsGroupConnectionsByIdResponses, DeleteConnectorsMemberConnectionsByIdData, DeleteConnectorsMemberConnectionsByIdErrors, DeleteConnectorsMemberConnectionsByIdResponses, DeleteEnrollmentsByActivityIdByMemberIdData, DeleteEnrollmentsByActivityIdByMemberIdErrors, DeleteEnrollmentsByActivityIdByMemberIdResponses, DeleteExternallinksByIdData, DeleteExternallinksByIdErrors, DeleteExternallinksByIdResponses, DeleteGroupmembershipsByIdData, DeleteGroupmembershipsByIdErrors, DeleteGroupmembershipsByIdResponses, DeleteGroupsByIdData, DeleteGroupsByIdErrors, DeleteGroupsByIdResponses, DeleteMailinglistsByIdData, DeleteMailinglistsByIdErrors, DeleteMailinglistsByIdResponses, DeleteMembersByIdData, DeleteMembersByIdErrors, DeleteMembersByIdProfilePictureData, DeleteMembersByIdProfilePictureErrors, DeleteMembersByIdProfilePictureResponses, DeleteMembersByIdResponses, DeleteRegisterreasonsByIdData, DeleteRegisterreasonsByIdErrors, DeleteRegisterreasonsByIdResponses, DeleteRegisterslidesByIdData, DeleteRegisterslidesByIdErrors, DeleteRegisterslidesByIdResponses, DeleteRegistrationdocumentsByIdData, DeleteRegistrationdocumentsByIdErrors, DeleteRegistrationdocumentsByIdResponses, DeleteRolealiasesByIdData, DeleteRolealiasesByIdErrors, DeleteRolealiasesByIdResponses, DeleteRolesByIdData, DeleteRolesByIdErrors, DeleteRolesByIdResponses, DeleteSettingsByIdData, DeleteSettingsByIdErrors, DeleteSettingsByIdResponses, DeleteStudiesByIdData, DeleteStudiesByIdErrors, DeleteStudiesByIdResponses, DeleteStudyenrollmentsByIdData, DeleteStudyenrollmentsByIdErrors, DeleteStudyenrollmentsByIdResponses, GetActivitiesByIdData, GetActivitiesByIdEnrollmentsExportData, GetActivitiesByIdEnrollmentsExportErrors, GetActivitiesByIdEnrollmentsExportResponses, GetActivitiesByIdErrors, GetActivitiesByIdPosterData, GetActivitiesByIdPosterDownloadData, GetActivitiesByIdPosterDownloadErrors, GetActivitiesByIdPosterDownloadResponses, GetActivitiesByIdPosterErrors, GetActivitiesByIdPosterResponses, GetActivitiesByIdResponses, GetActivitiesData, GetActivitiesErrors, GetActivitiesResponses, GetAnnouncementsByIdData, GetAnnouncementsByIdErrors, GetAnnouncementsByIdResponses, GetAnnouncementsData, GetAnnouncementsErrors, GetAnnouncementsResponses, GetCalendarsByCalendarIdData, GetCalendarsByCalendarIdErrors, GetCalendarsByCalendarIdResponses, GetCalendarsMeData, GetCalendarsMeErrors, GetCalendarsMeResponses, GetConnectorsByIdData, GetConnectorsByIdErrors, GetConnectorsByIdResponses, GetConnectorsData, GetConnectorsEligibleByMemberIdData, GetConnectorsEligibleByMemberIdErrors, GetConnectorsEligibleByMemberIdResponses, GetConnectorsErrors, GetConnectorsGroupConnectionsData, GetConnectorsGroupConnectionsErrors, GetConnectorsGroupConnectionsResponses, GetConnectorsMemberConfigurableData, GetConnectorsMemberConfigurableErrors, GetConnectorsMemberConfigurableResponses, GetConnectorsMemberConnectionsData, GetConnectorsMemberConnectionsErrors, GetConnectorsMemberConnectionsResponses, GetConnectorsResponses, GetConnectorsTypesData, GetConnectorsTypesErrors, GetConnectorsTypesResponses, GetEnrollmentsByActivityIdByMemberIdData, GetEnrollmentsByActivityIdByMemberIdErrors, GetEnrollmentsByActivityIdByMemberIdResponses, GetEnrollmentsData, GetEnrollmentsErrors, GetEnrollmentsResponses, GetExternallinksByIdData, GetExternallinksByIdErrors, GetExternallinksByIdIconData, GetExternallinksByIdIconErrors, GetExternallinksByIdIconResponses, GetExternallinksByIdResponses, GetExternallinksData, GetExternallinksErrors, GetExternallinksResponses, GetGroupmembershipsByIdData, GetGroupmembershipsByIdErrors, GetGroupmembershipsByIdResponses, GetGroupmembershipsData, GetGroupmembershipsErrors, GetGroupmembershipsResponses, GetGroupsByIdData, GetGroupsByIdErrors, GetGroupsByIdGroupPictureData, GetGroupsByIdGroupPictureErrors, GetGroupsByIdGroupPictureResponses, GetGroupsByIdResponses, GetGroupsData, GetGroupsErrors, GetGroupsResponses, GetMailinglistsAddableData, GetMailinglistsAddableErrors, GetMailinglistsAddableResponses, GetMailinglistsCuratedData, GetMailinglistsCuratedErrors, GetMailinglistsCuratedResponses, GetMailinglistsData, GetMailinglistsErrors, GetMailinglistsResponses, GetMembersByIdData, GetMembersByIdErrors, GetMembersByIdMailinglistsData, GetMembersByIdMailinglistsErrors, GetMembersByIdMailinglistsResponses, GetMembersByIdProfilePictureData, GetMembersByIdProfilePictureErrors, GetMembersByIdProfilePictureResponses, GetMembersByIdResponses, GetMembersData, GetMembersErrors, GetMembersResponses, GetPaymentsEnrollmentByIdData, GetPaymentsEnrollmentByIdErrors, GetPaymentsEnrollmentByIdResponses, GetPaymentsEnrollmentData, GetPaymentsEnrollmentErrors, GetPaymentsEnrollmentResponses, GetPaymentsExportData, GetPaymentsExportErrors, GetPaymentsExportResponses, GetPaymentsMemberByFromUserIdStatusData, GetPaymentsMemberByFromUserIdStatusErrors, GetPaymentsMemberByFromUserIdStatusResponses, GetPaymentsMembershipByIdData, GetPaymentsMembershipByIdErrors, GetPaymentsMembershipByIdResponses, GetPaymentsMembershipData, GetPaymentsMembershipErrors, GetPaymentsMembershipResponses, GetPaymentsOverpaidData, GetPaymentsOverpaidErrors, GetPaymentsOverpaidResponses, GetPaymentsUnpaidData, GetPaymentsUnpaidErrors, GetPaymentsUnpaidResponses, GetProfilepictureViewByPathData, GetProfilepictureViewByPathErrors, GetProfilepictureViewByPathResponses, GetRegisterreasonsByIdData, GetRegisterreasonsByIdErrors, GetRegisterreasonsByIdIconData, GetRegisterreasonsByIdIconErrors, GetRegisterreasonsByIdIconResponses, GetRegisterreasonsByIdResponses, GetRegisterreasonsData, GetRegisterreasonsErrors, GetRegisterreasonsResponses, GetRegisterslidesByIdData, GetRegisterslidesByIdErrors, GetRegisterslidesByIdImageData, GetRegisterslidesByIdImageErrors, GetRegisterslidesByIdImageResponses, GetRegisterslidesByIdResponses, GetRegisterslidesData, GetRegisterslidesErrors, GetRegisterslidesResponses, GetRegistrationdocumentsByIdData, GetRegistrationdocumentsByIdErrors, GetRegistrationdocumentsByIdResponses, GetRegistrationdocumentsData, GetRegistrationdocumentsErrors, GetRegistrationdocumentsResponses, GetRolealiasesByIdData, GetRolealiasesByIdErrors, GetRolealiasesByIdResponses, GetRolealiasesData, GetRolealiasesErrors, GetRolealiasesResponses, GetRolesByIdData, GetRolesByIdErrors, GetRolesByIdResponses, GetRolesData, GetRolesErrors, GetRolesResponses, GetSettingsByIdData, GetSettingsByIdErrors, GetSettingsByIdResponses, GetSettingsData, GetSettingsErrors, GetSettingsResponses, GetStatisticsByStatisticData, GetStatisticsByStatisticErrors, GetStatisticsByStatisticResponses, GetStatisticsData, GetStatisticsErrors, GetStatisticsResponses, GetStudiesByIdData, GetStudiesByIdErrors, GetStudiesByIdResponses, GetStudiesData, GetStudiesErrors, GetStudiesResponses, GetStudyenrollmentsByIdData, GetStudyenrollmentsByIdErrors, GetStudyenrollmentsByIdResponses, GetStudyenrollmentsData, GetStudyenrollmentsErrors, GetStudyenrollmentsResponses, HeadCalendarsByCalendarIdData, HeadCalendarsByCalendarIdErrors, HeadCalendarsByCalendarIdResponses, PatchActivitiesByIdData, PatchActivitiesByIdErrors, PatchActivitiesByIdResponses, PatchAnnouncementsByIdData, PatchAnnouncementsByIdErrors, PatchAnnouncementsByIdResponses, PatchEnrollmentsByActivityIdByMemberIdData, PatchEnrollmentsByActivityIdByMemberIdErrors, PatchEnrollmentsByActivityIdByMemberIdResponses, PatchGroupmembershipsByIdData, PatchGroupmembershipsByIdErrors, PatchGroupmembershipsByIdResponses, PatchGroupsByIdData, PatchGroupsByIdErrors, PatchGroupsByIdResponses, PatchMailinglistsByIdData, PatchMailinglistsByIdErrors, PatchMailinglistsByIdResponses, PatchMembersByIdData, PatchMembersByIdErrors, PatchMembersByIdResponses, PatchRolealiasesByIdData, PatchRolealiasesByIdErrors, PatchRolealiasesByIdResponses, PatchRolesByIdData, PatchRolesByIdErrors, PatchRolesByIdResponses, PatchSettingsByIdData, PatchSettingsByIdErrors, PatchSettingsByIdResponses, PatchSpecificationanswersByAnswerIdData, PatchSpecificationanswersByAnswerIdErrors, PatchSpecificationanswersByAnswerIdResponses, PatchStudiesByIdData, PatchStudiesByIdErrors, PatchStudiesByIdResponses, PatchStudyenrollmentsByIdData, PatchStudyenrollmentsByIdErrors, PatchStudyenrollmentsByIdResponses, PostActivitiesByIdPosterData, PostActivitiesByIdPosterErrors, PostActivitiesByIdPosterResponses, PostActivitiesData, PostActivitiesErrors, PostActivitiesResponses, PostAnnouncementsData, PostAnnouncementsErrors, PostAnnouncementsResponses, PostCalendarsMeRotateData, PostCalendarsMeRotateErrors, PostCalendarsMeRotateResponses, PostConnectorsByIdSyncData, PostConnectorsByIdSyncErrors, PostConnectorsByIdSyncResponses, PostConnectorsData, PostConnectorsErrors, PostConnectorsGroupConnectionsByIdSyncData, PostConnectorsGroupConnectionsByIdSyncErrors, PostConnectorsGroupConnectionsByIdSyncResponses, PostConnectorsGroupConnectionsData, PostConnectorsGroupConnectionsErrors, PostConnectorsGroupConnectionsResponses, PostConnectorsMemberConnectionsData, PostConnectorsMemberConnectionsErrors, PostConnectorsMemberConnectionsResponses, PostConnectorsResponses, PostEnrollmentsData, PostEnrollmentsErrors, PostEnrollmentsResponses, PostExternallinksByIdIconData, PostExternallinksByIdIconErrors, PostExternallinksByIdIconResponses, PostExternallinksData, PostExternallinksErrors, PostExternallinksResponses, PostGroupmembershipsData, PostGroupmembershipsErrors, PostGroupmembershipsResponses, PostGroupsByIdGroupPictureData, PostGroupsByIdGroupPictureErrors, PostGroupsByIdGroupPictureResponses, PostGroupsData, PostGroupsErrors, PostGroupsPromoteBoardData, PostGroupsPromoteBoardErrors, PostGroupsPromoteBoardResponses, PostGroupsResponses, PostMailinglistsData, PostMailinglistsErrors, PostMailinglistsResponses, PostMailsActivityData, PostMailsActivityErrors, PostMailsActivityResponses, PostMailsNormalData, PostMailsNormalErrors, PostMailsNormalResponses, PostMembersByIdActivationEmailData, PostMembersByIdActivationEmailErrors, PostMembersByIdActivationEmailResponses, PostMembersData, PostMembersErrors, PostMembersResponses, PostMembersWebhookRefreshEmailData, PostMembersWebhookRefreshEmailErrors, PostMembersWebhookRefreshEmailResponses, PostPaymentsActivityData, PostPaymentsActivityErrors, PostPaymentsActivityResponses, PostPaymentsBegunstigerData, PostPaymentsBegunstigerErrors, PostPaymentsBegunstigerResponses, PostPaymentsMembershipData, PostPaymentsMembershipErrors, PostPaymentsMembershipResponses, PostPaymentsWebhookData, PostPaymentsWebhookErrors, PostPaymentsWebhookResponses, PostProfilepictureByIdProfilePictureData, PostProfilepictureByIdProfilePictureErrors, PostProfilepictureByIdProfilePictureResponses, PostRegisterreasonsByIdIconData, PostRegisterreasonsByIdIconErrors, PostRegisterreasonsByIdIconResponses, PostRegisterreasonsData, PostRegisterreasonsErrors, PostRegisterreasonsResponses, PostRegisterslidesByIdImageData, PostRegisterslidesByIdImageErrors, PostRegisterslidesByIdImageResponses, PostRegisterslidesData, PostRegisterslidesErrors, PostRegisterslidesResponses, PostRegistrationdocumentsData, PostRegistrationdocumentsErrors, PostRegistrationdocumentsResponses, PostRolealiasesData, PostRolealiasesErrors, PostRolealiasesResponses, PostRolesData, PostRolesErrors, PostRolesResponses, PostSettingsData, PostSettingsErrors, PostSettingsResponses, PostStudiesData, PostStudiesErrors, PostStudiesResponses, PostStudyenrollmentsData, PostStudyenrollmentsErrors, PostStudyenrollmentsResponses, PutActivitiesByIdData, PutActivitiesByIdErrors, PutActivitiesByIdResponses, PutAnnouncementsByIdData, PutAnnouncementsByIdErrors, PutAnnouncementsByIdResponses, PutConnectorsByIdData, PutConnectorsByIdErrors, PutConnectorsByIdResponses, PutConnectorsGroupConnectionsByIdData, PutConnectorsGroupConnectionsByIdErrors, PutConnectorsGroupConnectionsByIdResponses, PutConnectorsMemberConnectionsByIdData, PutConnectorsMemberConnectionsByIdErrors, PutConnectorsMemberConnectionsByIdResponses, PutEnrollmentsByActivityIdByMemberIdData, PutEnrollmentsByActivityIdByMemberIdErrors, PutEnrollmentsByActivityIdByMemberIdResponses, PutExternallinksByIdData, PutExternallinksByIdErrors, PutExternallinksByIdResponses, PutGroupmembershipsByIdData, PutGroupmembershipsByIdErrors, PutGroupmembershipsByIdResponses, PutGroupsByIdData, PutGroupsByIdErrors, PutGroupsByIdResponses, PutMembersByIdData, PutMembersByIdErrors, PutMembersByIdMailinglistsData, PutMembersByIdMailinglistsErrors, PutMembersByIdMailinglistsResponses, PutMembersByIdResponses, PutRegisterreasonsByIdData, PutRegisterreasonsByIdErrors, PutRegisterreasonsByIdResponses, PutRegisterslidesByIdData, PutRegisterslidesByIdErrors, PutRegisterslidesByIdResponses, PutRegistrationdocumentsByIdData, PutRegistrationdocumentsByIdErrors, PutRegistrationdocumentsByIdResponses, PutRolealiasesByIdData, PutRolealiasesByIdErrors, PutRolealiasesByIdResponses, PutRolesByIdData, PutRolesByIdErrors, PutRolesByIdResponses, PutSettingsByIdData, PutSettingsByIdErrors, PutSettingsByIdResponses, PutStudiesByIdData, PutStudiesByIdErrors, PutStudiesByIdResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -257,6 +257,203 @@ export const postCalendarsMeRotate = <ThrowOnError extends boolean = false>(opti
     security: [{ scheme: 'bearer', type: 'http' }],
     url: '/calendars/me/rotate',
     ...options
+});
+
+/**
+ * Lists all supported connector provider types and their capabilities.
+ */
+export const getConnectorsTypes = <ThrowOnError extends boolean = false>(options?: Options<GetConnectorsTypesData, ThrowOnError>): RequestResult<GetConnectorsTypesResponses, GetConnectorsTypesErrors, ThrowOnError> => (options?.client ?? client).get<GetConnectorsTypesResponses, GetConnectorsTypesErrors, ThrowOnError>({
+    responseType: 'json',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/connectors/types',
+    ...options
+});
+
+/**
+ * Lists enabled connectors that permit members to configure their own identifier override
+ * and are linked to at least one active group the requesting member belongs to.
+ */
+export const getConnectorsMemberConfigurable = <ThrowOnError extends boolean = false>(options?: Options<GetConnectorsMemberConfigurableData, ThrowOnError>): RequestResult<GetConnectorsMemberConfigurableResponses, GetConnectorsMemberConfigurableErrors, ThrowOnError> => (options?.client ?? client).get<GetConnectorsMemberConfigurableResponses, GetConnectorsMemberConfigurableErrors, ThrowOnError>({
+    responseType: 'json',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/connectors/member-configurable',
+    ...options
+});
+
+/**
+ * Lists enabled connectors linked to at least one active group that the specified member belongs to.
+ */
+export const getConnectorsEligibleByMemberId = <ThrowOnError extends boolean = false>(options: Options<GetConnectorsEligibleByMemberIdData, ThrowOnError>): RequestResult<GetConnectorsEligibleByMemberIdResponses, GetConnectorsEligibleByMemberIdErrors, ThrowOnError> => (options.client ?? client).get<GetConnectorsEligibleByMemberIdResponses, GetConnectorsEligibleByMemberIdErrors, ThrowOnError>({
+    responseType: 'json',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/connectors/eligible/{memberId}',
+    ...options
+});
+
+/**
+ * Retrieves all configured connectors with secret fields redacted.
+ */
+export const getConnectors = <ThrowOnError extends boolean = false>(options?: Options<GetConnectorsData, ThrowOnError>): RequestResult<GetConnectorsResponses, GetConnectorsErrors, ThrowOnError> => (options?.client ?? client).get<GetConnectorsResponses, GetConnectorsErrors, ThrowOnError>({
+    responseType: 'json',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/connectors',
+    ...options
+});
+
+/**
+ * Creates a new connector configuration.
+ */
+export const postConnectors = <ThrowOnError extends boolean = false>(options?: Options<PostConnectorsData, ThrowOnError>): RequestResult<PostConnectorsResponses, PostConnectorsErrors, ThrowOnError> => (options?.client ?? client).post<PostConnectorsResponses, PostConnectorsErrors, ThrowOnError>({
+    responseType: 'json',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/connectors',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options?.headers
+    }
+});
+
+/**
+ * Deletes a configured connector and all its group and member connections.
+ */
+export const deleteConnectorsById = <ThrowOnError extends boolean = false>(options: Options<DeleteConnectorsByIdData, ThrowOnError>): RequestResult<DeleteConnectorsByIdResponses, DeleteConnectorsByIdErrors, ThrowOnError> => (options.client ?? client).delete<DeleteConnectorsByIdResponses, DeleteConnectorsByIdErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/connectors/{id}',
+    ...options
+});
+
+/**
+ * Retrieves a single configured connector by its ID.
+ */
+export const getConnectorsById = <ThrowOnError extends boolean = false>(options: Options<GetConnectorsByIdData, ThrowOnError>): RequestResult<GetConnectorsByIdResponses, GetConnectorsByIdErrors, ThrowOnError> => (options.client ?? client).get<GetConnectorsByIdResponses, GetConnectorsByIdErrors, ThrowOnError>({
+    responseType: 'json',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/connectors/{id}',
+    ...options
+});
+
+/**
+ * Updates an existing connector configuration.
+ */
+export const putConnectorsById = <ThrowOnError extends boolean = false>(options: Options<PutConnectorsByIdData, ThrowOnError>): RequestResult<PutConnectorsByIdResponses, PutConnectorsByIdErrors, ThrowOnError> => (options.client ?? client).put<PutConnectorsByIdResponses, PutConnectorsByIdErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/connectors/{id}',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Enqueues reconciliation for all group connections attached to the specified connector.
+ */
+export const postConnectorsByIdSync = <ThrowOnError extends boolean = false>(options: Options<PostConnectorsByIdSyncData, ThrowOnError>): RequestResult<PostConnectorsByIdSyncResponses, PostConnectorsByIdSyncErrors, ThrowOnError> => (options.client ?? client).post<PostConnectorsByIdSyncResponses, PostConnectorsByIdSyncErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/connectors/{id}/sync',
+    ...options
+});
+
+/**
+ * Lists group connector connections, optionally filtered by connector ID and/or group ID.
+ */
+export const getConnectorsGroupConnections = <ThrowOnError extends boolean = false>(options?: Options<GetConnectorsGroupConnectionsData, ThrowOnError>): RequestResult<GetConnectorsGroupConnectionsResponses, GetConnectorsGroupConnectionsErrors, ThrowOnError> => (options?.client ?? client).get<GetConnectorsGroupConnectionsResponses, GetConnectorsGroupConnectionsErrors, ThrowOnError>({
+    responseType: 'json',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/connectors/group-connections',
+    ...options
+});
+
+/**
+ * Links a Tavern group to a connector.
+ */
+export const postConnectorsGroupConnections = <ThrowOnError extends boolean = false>(options?: Options<PostConnectorsGroupConnectionsData, ThrowOnError>): RequestResult<PostConnectorsGroupConnectionsResponses, PostConnectorsGroupConnectionsErrors, ThrowOnError> => (options?.client ?? client).post<PostConnectorsGroupConnectionsResponses, PostConnectorsGroupConnectionsErrors, ThrowOnError>({
+    responseType: 'json',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/connectors/group-connections',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options?.headers
+    }
+});
+
+/**
+ * Removes a group connector connection.
+ */
+export const deleteConnectorsGroupConnectionsById = <ThrowOnError extends boolean = false>(options: Options<DeleteConnectorsGroupConnectionsByIdData, ThrowOnError>): RequestResult<DeleteConnectorsGroupConnectionsByIdResponses, DeleteConnectorsGroupConnectionsByIdErrors, ThrowOnError> => (options.client ?? client).delete<DeleteConnectorsGroupConnectionsByIdResponses, DeleteConnectorsGroupConnectionsByIdErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/connectors/group-connections/{id}',
+    ...options
+});
+
+/**
+ * Updates an existing group connector connection.
+ */
+export const putConnectorsGroupConnectionsById = <ThrowOnError extends boolean = false>(options: Options<PutConnectorsGroupConnectionsByIdData, ThrowOnError>): RequestResult<PutConnectorsGroupConnectionsByIdResponses, PutConnectorsGroupConnectionsByIdErrors, ThrowOnError> => (options.client ?? client).put<PutConnectorsGroupConnectionsByIdResponses, PutConnectorsGroupConnectionsByIdErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/connectors/group-connections/{id}',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Enqueues synchronization for a single group connector connection.
+ */
+export const postConnectorsGroupConnectionsByIdSync = <ThrowOnError extends boolean = false>(options: Options<PostConnectorsGroupConnectionsByIdSyncData, ThrowOnError>): RequestResult<PostConnectorsGroupConnectionsByIdSyncResponses, PostConnectorsGroupConnectionsByIdSyncErrors, ThrowOnError> => (options.client ?? client).post<PostConnectorsGroupConnectionsByIdSyncResponses, PostConnectorsGroupConnectionsByIdSyncErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/connectors/group-connections/{id}/sync',
+    ...options
+});
+
+/**
+ * Lists member connector connections, optionally filtered by connector ID and/or member ID.
+ */
+export const getConnectorsMemberConnections = <ThrowOnError extends boolean = false>(options?: Options<GetConnectorsMemberConnectionsData, ThrowOnError>): RequestResult<GetConnectorsMemberConnectionsResponses, GetConnectorsMemberConnectionsErrors, ThrowOnError> => (options?.client ?? client).get<GetConnectorsMemberConnectionsResponses, GetConnectorsMemberConnectionsErrors, ThrowOnError>({
+    responseType: 'json',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/connectors/member-connections',
+    ...options
+});
+
+/**
+ * Creates a member connector connection (external identifier override).
+ */
+export const postConnectorsMemberConnections = <ThrowOnError extends boolean = false>(options?: Options<PostConnectorsMemberConnectionsData, ThrowOnError>): RequestResult<PostConnectorsMemberConnectionsResponses, PostConnectorsMemberConnectionsErrors, ThrowOnError> => (options?.client ?? client).post<PostConnectorsMemberConnectionsResponses, PostConnectorsMemberConnectionsErrors, ThrowOnError>({
+    responseType: 'json',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/connectors/member-connections',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options?.headers
+    }
+});
+
+/**
+ * Removes a member connector connection (or clears its external identifier override if a provisioned account ID is tracked).
+ */
+export const deleteConnectorsMemberConnectionsById = <ThrowOnError extends boolean = false>(options: Options<DeleteConnectorsMemberConnectionsByIdData, ThrowOnError>): RequestResult<DeleteConnectorsMemberConnectionsByIdResponses, DeleteConnectorsMemberConnectionsByIdErrors, ThrowOnError> => (options.client ?? client).delete<DeleteConnectorsMemberConnectionsByIdResponses, DeleteConnectorsMemberConnectionsByIdErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/connectors/member-connections/{id}',
+    ...options
+});
+
+/**
+ * Updates a member connector connection's external identifier override.
+ */
+export const putConnectorsMemberConnectionsById = <ThrowOnError extends boolean = false>(options: Options<PutConnectorsMemberConnectionsByIdData, ThrowOnError>): RequestResult<PutConnectorsMemberConnectionsByIdResponses, PutConnectorsMemberConnectionsByIdErrors, ThrowOnError> => (options.client ?? client).put<PutConnectorsMemberConnectionsByIdResponses, PutConnectorsMemberConnectionsByIdErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/connectors/member-connections/{id}',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
 });
 
 /**
@@ -579,16 +776,6 @@ export const postGroupsByIdGroupPicture = <ThrowOnError extends boolean = false>
 export const postGroupsPromoteBoard = <ThrowOnError extends boolean = false>(options?: Options<PostGroupsPromoteBoardData, ThrowOnError>): RequestResult<PostGroupsPromoteBoardResponses, PostGroupsPromoteBoardErrors, ThrowOnError> => (options?.client ?? client).post<PostGroupsPromoteBoardResponses, PostGroupsPromoteBoardErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }],
     url: '/groups/promote-board',
-    ...options
-});
-
-/**
- * Enqueues synchronization of the group's memberships with the external directory provider.
- */
-export const postGroupsByIdSyncDirectory = <ThrowOnError extends boolean = false>(options: Options<PostGroupsByIdSyncDirectoryData, ThrowOnError>): RequestResult<PostGroupsByIdSyncDirectoryResponses, PostGroupsByIdSyncDirectoryErrors, ThrowOnError> => (options.client ?? client).post<PostGroupsByIdSyncDirectoryResponses, PostGroupsByIdSyncDirectoryErrors, ThrowOnError>({
-    responseType: 'json',
-    security: [{ scheme: 'bearer', type: 'http' }],
-    url: '/groups/{id}/sync-directory',
     ...options
 });
 

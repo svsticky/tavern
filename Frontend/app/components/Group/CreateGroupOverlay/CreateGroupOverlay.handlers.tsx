@@ -7,7 +7,6 @@ import { appendErrorMessage } from "~/util/error.util";
 export type CreateGroupFormData = {
   name: string;
   type: string;
-  directoryGroupEmail?: string;
   groupPicture: File | null;
 };
 
@@ -45,7 +44,6 @@ export const resetCreateGroupForm = (
   setFormData({
     name: "",
     type: "Committee",
-    directoryGroupEmail: "",
     groupPicture: null,
   });
   setImagePreview(null);
@@ -92,8 +90,6 @@ export const handleCreateGroupSubmit = ({
         body: {
           Name: formData.name,
           Type: formData.type as GroupType,
-          DirectoryGroupEmail:
-            formData.directoryGroupEmail?.trim() || undefined,
           GroupPicture: formData.groupPicture,
         },
       });

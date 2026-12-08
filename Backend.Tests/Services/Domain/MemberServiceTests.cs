@@ -37,7 +37,7 @@ public class MemberServiceTests : IDisposable
     private readonly AbstractPaymentService _paymentService;
     private readonly AuthOutboxWorker _authOutboxWorker;
     private readonly MailSubscriptionOutboxWorker _mailSubscriptionOutboxWorker;
-    private readonly DirectoryOutboxWorker _directoryOutboxWorker;
+    private readonly ConnectorOutboxWorker _connectorOutboxWorker;
     private readonly AbstractMailSubscriptionService _mailSubscriptionService;
     private readonly IMailinglistCurationService _mailinglistCurationService;
     private readonly IMemoryCache _memoryCache;
@@ -63,7 +63,7 @@ public class MemberServiceTests : IDisposable
         _paymentService = Substitute.For<AbstractPaymentService>(null, null);
         _authOutboxWorker = Substitute.For<AuthOutboxWorker>(null, NullLogger<AuthOutboxWorker>.Instance);
         _mailSubscriptionOutboxWorker = Substitute.For<MailSubscriptionOutboxWorker>(null, NullLogger<MailSubscriptionOutboxWorker>.Instance);
-        _directoryOutboxWorker = Substitute.For<DirectoryOutboxWorker>(null, NullLogger<DirectoryOutboxWorker>.Instance);
+        _connectorOutboxWorker = Substitute.For<ConnectorOutboxWorker>(null, NullLogger<ConnectorOutboxWorker>.Instance);
         _mailSubscriptionService = Substitute.For<AbstractMailSubscriptionService>(_mailSubscriptionOutboxWorker);
         _mailinglistCurationService = Substitute.For<IMailinglistCurationService>();
         _memoryCache = Substitute.For<IMemoryCache>();
@@ -98,7 +98,7 @@ public class MemberServiceTests : IDisposable
             _memoryCache,
             NullLogger<MemberService>.Instance,
             _nameChangedListeners,
-            _directoryOutboxWorker
+            _connectorOutboxWorker
         );
     }
 
@@ -1988,12 +1988,21 @@ public class MemberServiceTests : IDisposable
     }
 
     [Fact]
-    public async Task DeleteMember_ClearsDirectoryEmailOverride_AndEnqueuesActiveGroupRemoval()
+    public async Task DeleteMember_RemovesMemberConnectorConnections_AndEnqueuesConnectorCleanup()
     {
         var member = CreateTestMember(Guid.NewGuid());
         member.AuthSystemUserId = Guid.NewGuid();
-        member.DirectoryEmailOverride = "override@example.org";
+        var connector = new Connector { Name = "Google Workspace", Type = ConnectorType.GoogleWorkspace, Enabled = true };
         _db.Members.Add(member);
+        _db.Connectors.Add(connector);
+        await _db.SaveChangesAsync();
+
+        _db.MemberConnectorConnections.Add(new MemberConnectorConnection
+        {
+            MemberId = member.Id,
+            ConnectorId = connector.Id,
+            ExternalIdentifier = "override@example.org"
+        });
         await _db.SaveChangesAsync();
 
         _paymentValidationService.MemberHasPaidAllActivities(Arg.Any<Member>()).Returns(true);
@@ -2004,32 +2013,7 @@ public class MemberServiceTests : IDisposable
         var deleted = await _db.Members.IgnoreQueryFilters().FirstOrDefaultAsync(m => m.Id == member.Id);
         Assert.NotNull(deleted);
         Assert.True(deleted.IsDeleted);
-        Assert.Null(deleted.DirectoryEmailOverride);
-        _directoryOutboxWorker.Received(1).EnqueueRemoveMemberFromActiveGroupsTask(member.Id, "override@example.org", _db);
-    }
-
-    [Fact]
-    public async Task PatchMember_DirectoryEmailOverrideChanged_NormalizesAndEnqueuesMigration()
-    {
-        var member = CreateTestMember(Guid.NewGuid());
-        member.Email = "primary@example.org";
-        _db.Members.Add(member);
-        await _db.SaveChangesAsync();
-
-        var setPatch = new JsonPatchDocument<Member>();
-        setPatch.Replace(m => m.DirectoryEmailOverride, "  dir@example.org  ");
-        await _service.PatchMember(member.Id, setPatch, member.Id, CancellationToken.None);
-
-        _directoryOutboxWorker.Received(1).EnqueueMigrateMemberEmailForActiveGroupsTask(member.Id, "primary@example.org", "dir@example.org", _db);
-
-        var clearPatch = new JsonPatchDocument<Member>();
-        clearPatch.Replace(m => m.DirectoryEmailOverride, "   ");
-        await _service.PatchMember(member.Id, clearPatch, member.Id, CancellationToken.None);
-
-        _db.ChangeTracker.Clear();
-        var updated = await _db.Members.FindAsync(member.Id);
-        Assert.NotNull(updated);
-        Assert.Null(updated.DirectoryEmailOverride);
-        _directoryOutboxWorker.Received(1).EnqueueMigrateMemberEmailForActiveGroupsTask(member.Id, "dir@example.org", "primary@example.org", _db);
+        Assert.Empty(await _db.MemberConnectorConnections.Where(mc => mc.MemberId == member.Id).ToListAsync());
+        _connectorOutboxWorker.Received(1).EnqueueMemberDeletedTasks(Arg.Is<Member>(m => m.Id == member.Id), _db);
     }
 }

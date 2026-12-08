@@ -18,7 +18,7 @@ public class GroupMembershipService : IGroupMembershipService
     private readonly PostgresDbContext _db;
     private readonly IPermissionService _permissionService;
     private readonly AuthOutboxWorker _authOutboxWorker;
-    private readonly DirectoryOutboxWorker _directoryOutboxWorker;
+    private readonly ConnectorOutboxWorker _connectorOutboxWorker;
     private readonly ILogger<GroupMembershipService> _logger;
 
     /// <summary>
@@ -27,19 +27,19 @@ public class GroupMembershipService : IGroupMembershipService
     /// <param name="db">The database context.</param>
     /// <param name="permissionService">The permission service.</param>
     /// <param name="authOutboxWorker">The authentication outbox worker.</param>
-    /// <param name="directoryOutboxWorker">The directory outbox worker.</param>
+    /// <param name="connectorOutboxWorker">The connector outbox worker.</param>
     /// <param name="logger">The logger.</param>
     public GroupMembershipService(
         PostgresDbContext db,
         IPermissionService permissionService,
         AuthOutboxWorker authOutboxWorker,
-        DirectoryOutboxWorker directoryOutboxWorker,
+        ConnectorOutboxWorker connectorOutboxWorker,
         ILogger<GroupMembershipService> logger)
     {
         _db = db;
         _permissionService = permissionService;
         _authOutboxWorker = authOutboxWorker;
-        _directoryOutboxWorker = directoryOutboxWorker;
+        _connectorOutboxWorker = connectorOutboxWorker;
         _logger = logger;
     }
 
@@ -129,11 +129,9 @@ public class GroupMembershipService : IGroupMembershipService
 
             _authOutboxWorker.EnqueueTask(AuthTaskType.Sync, member.Id, _db);
 
-            if (!string.IsNullOrWhiteSpace(group.DirectoryGroupEmail) &&
-                membership.MembershipYear == YearUtils.GetCurrentYearForGroup(_db, group.Id) &&
-                !string.IsNullOrWhiteSpace(member.GetDirectoryEmail()))
+            if (membership.MembershipYear == YearUtils.GetCurrentYearForGroup(_db, group.Id))
             {
-                _directoryOutboxWorker.EnqueueAddMemberTask(group.DirectoryGroupEmail, member.GetDirectoryEmail(), _db);
+                _connectorOutboxWorker.EnqueueMemberAddedToGroupTasks(group.Id, member, _db);
             }
 
             await _db.SaveChangesAsync(cancellationToken);
@@ -171,12 +169,10 @@ public class GroupMembershipService : IGroupMembershipService
 
             _authOutboxWorker.EnqueueTask(AuthTaskType.Sync, membership.MemberId, _db);
 
-            if (membership.Group != null &&
-                !string.IsNullOrWhiteSpace(membership.Group.DirectoryGroupEmail) &&
-                membership.MembershipYear == YearUtils.GetCurrentYearForGroup(_db, membership.GroupId) &&
-                !string.IsNullOrWhiteSpace(membership.Member?.GetDirectoryEmail()))
+            if (membership.Member != null &&
+                membership.MembershipYear == YearUtils.GetCurrentYearForGroup(_db, membership.GroupId))
             {
-                _directoryOutboxWorker.EnqueueRemoveMemberTask(membership.Group.DirectoryGroupEmail, membership.Member.GetDirectoryEmail(), _db);
+                _connectorOutboxWorker.EnqueueMemberRemovedFromGroupTasks(membership.GroupId, membership.Member, membership.Id, _db);
             }
 
             await _db.SaveChangesAsync(cancellationToken);
@@ -245,18 +241,16 @@ public class GroupMembershipService : IGroupMembershipService
             }
 
             if (oldMembershipYear != membership.MembershipYear &&
-                membership.Group != null &&
-                !string.IsNullOrWhiteSpace(membership.Group.DirectoryGroupEmail) &&
-                !string.IsNullOrWhiteSpace(membership.Member?.GetDirectoryEmail()))
+                membership.Member != null)
             {
                 uint currentYear = YearUtils.GetCurrentYearForGroup(_db, membership.GroupId);
                 if (oldMembershipYear == currentYear && membership.MembershipYear != currentYear)
                 {
-                    _directoryOutboxWorker.EnqueueRemoveMemberTask(membership.Group.DirectoryGroupEmail, membership.Member.GetDirectoryEmail(), _db);
+                    _connectorOutboxWorker.EnqueueMemberRemovedFromGroupTasks(membership.GroupId, membership.Member, membership.Id, _db);
                 }
                 else if (oldMembershipYear != currentYear && membership.MembershipYear == currentYear)
                 {
-                    _directoryOutboxWorker.EnqueueAddMemberTask(membership.Group.DirectoryGroupEmail, membership.Member.GetDirectoryEmail(), _db);
+                    _connectorOutboxWorker.EnqueueMemberAddedToGroupTasks(membership.GroupId, membership.Member, _db);
                 }
             }
 

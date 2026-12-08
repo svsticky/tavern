@@ -89,10 +89,8 @@ public class Group
     public string? GroupPictureFileName { get; set; }
 
     /// <summary>
-    /// The optional external directory group email address (e.g., commissie@stickyutrecht.nl)
-    /// linked to this group for automated membership synchronization across directory providers.
+    /// External connector connections linked to this group.
     /// </summary>
-    [StringLength(255)]
-    [RegularExpression(@"^[a-zA-Z0-9!#$%&'*+/=?^_`{|}~.-]+@[a-zA-Z0-9-]+(\.[a-zA-Z0-9-]+)+$", ErrorMessage = "Invalid email format.")]
-    public string? DirectoryGroupEmail { get; set; }
+    [JsonIgnore]
+    public virtual ICollection<GroupConnectorConnection> ConnectorConnections { get; set; } = new List<GroupConnectorConnection>();
 }

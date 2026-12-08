@@ -15,7 +15,6 @@ const {
   patchGroupsById,
   postGroupmemberships,
   postGroupsByIdGroupPicture,
-  postGroupsByIdSyncDirectory,
 } = vi.hoisted(() => ({
   deleteGroupmembershipsById: vi.fn(),
   getGroupmemberships: vi.fn(),
@@ -26,7 +25,6 @@ const {
   patchGroupsById: vi.fn(),
   postGroupmemberships: vi.fn(),
   postGroupsByIdGroupPicture: vi.fn(),
-  postGroupsByIdSyncDirectory: vi.fn(),
 }));
 
 vi.mock("~/api", () => ({
@@ -39,7 +37,6 @@ vi.mock("~/api", () => ({
   patchGroupsById,
   postGroupmemberships,
   postGroupsByIdGroupPicture,
-  postGroupsByIdSyncDirectory,
 }));
 
 vi.mock("react-hot-toast", () => ({
@@ -60,7 +57,6 @@ import {
   handleGroupProfilePictureUpload,
   handleRoleAliasAdded,
   handleSaveGroup,
-  handleSyncDirectoryGroup,
   handleUpdateGroupRole,
   loadGroupData,
   loadGroupMemberships,
@@ -122,7 +118,6 @@ describe("loadGroupData", () => {
       DefaultGLAccount: "GL1",
       DefaultCostCenter: "CC1",
       DefaultCostUnit: "CU1",
-      DirectoryGroupEmail: "",
     });
     expect(setRoleAliases).toHaveBeenCalledWith([{ id: 1, name: "Chair" }]);
     expect(setGroupPictureSrc).toHaveBeenCalledWith("blob:mock-url");
@@ -346,109 +341,6 @@ describe("handleSaveGroup", () => {
 
     await vi.waitFor(() => expect(setSaving).toHaveBeenLastCalledWith(false));
     expect(toast.promise).toHaveBeenCalled();
-  });
-
-  it("normalizes empty DirectoryGroupEmail to null and trims non-empty values", async () => {
-    patchGroupsById.mockResolvedValue({});
-    const setSaving = vi.fn();
-    const setSavedDirectoryGroupEmail = vi.fn();
-
-    await handleSaveGroup(
-      1,
-      {
-        Name: "Board",
-        Type: "Committee",
-        DefaultGLAccount: "",
-        DefaultCostCenter: "",
-        DefaultCostUnit: "",
-        DirectoryGroupEmail: "   ",
-        Active: true,
-      },
-      setSaving,
-      setSavedDirectoryGroupEmail,
-    );
-
-    await vi.waitFor(() => expect(setSaving).toHaveBeenLastCalledWith(false));
-    expect(patchGroupsById).toHaveBeenCalledWith({
-      path: { id: 1 },
-      body: expect.arrayContaining([
-        { op: "replace", path: "/DirectoryGroupEmail", value: null },
-      ]),
-    });
-    expect(setSavedDirectoryGroupEmail).toHaveBeenCalledWith("");
-
-    patchGroupsById.mockClear();
-    setSavedDirectoryGroupEmail.mockClear();
-
-    await handleSaveGroup(
-      1,
-      {
-        Name: "Board",
-        Type: "Committee",
-        DefaultGLAccount: "",
-        DefaultCostCenter: "",
-        DefaultCostUnit: "",
-        DirectoryGroupEmail: "  committee@example.org  ",
-        Active: true,
-      },
-      setSaving,
-      setSavedDirectoryGroupEmail,
-    );
-
-    await vi.waitFor(() => expect(setSaving).toHaveBeenLastCalledWith(false));
-    expect(patchGroupsById).toHaveBeenCalledWith({
-      path: { id: 1 },
-      body: expect.arrayContaining([
-        {
-          op: "replace",
-          path: "/DirectoryGroupEmail",
-          value: "committee@example.org",
-        },
-      ]),
-    });
-    expect(setSavedDirectoryGroupEmail).toHaveBeenCalledWith(
-      "committee@example.org",
-    );
-  });
-});
-
-describe("handleSyncDirectoryGroup", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
-
-  it("returns immediately when id is null", async () => {
-    const setSyncing = vi.fn();
-    await handleSyncDirectoryGroup(null, setSyncing);
-    expect(setSyncing).not.toHaveBeenCalled();
-  });
-
-  it("shows success toast when directory sync is enqueued", async () => {
-    postGroupsByIdSyncDirectory.mockResolvedValue({ data: {} });
-    const setSyncing = vi.fn();
-
-    await handleSyncDirectoryGroup(5, setSyncing);
-
-    expect(postGroupsByIdSyncDirectory).toHaveBeenCalledWith({
-      path: { id: 5 },
-    });
-    expect(toast.success).toHaveBeenCalledWith("directory_sync_enqueued");
-    expect(setSyncing).toHaveBeenNthCalledWith(1, true);
-    expect(setSyncing).toHaveBeenLastCalledWith(false);
-  });
-
-  it("shows error toast when directory sync fails", async () => {
-    postGroupsByIdSyncDirectory.mockResolvedValue({
-      error: { message: "Directory not enabled" },
-    });
-    const setSyncing = vi.fn();
-
-    await handleSyncDirectoryGroup(5, setSyncing);
-
-    expect(toast.error).toHaveBeenCalledWith(
-      "directory_sync_failed: Directory not enabled",
-    );
-    expect(setSyncing).toHaveBeenLastCalledWith(false);
   });
 });
 

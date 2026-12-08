@@ -29,7 +29,7 @@ public class GroupMembershipServiceTests : IDisposable
     private readonly PostgresDbContext _db;
     private readonly IPermissionService _permissionService;
     private readonly AuthOutboxWorker _authOutboxWorker;
-    private readonly DirectoryOutboxWorker _directoryOutboxWorker;
+    private readonly ConnectorOutboxWorker _connectorOutboxWorker;
     private readonly GroupMembershipService _service;
     private readonly Guid _userId = Guid.NewGuid();
 
@@ -47,13 +47,13 @@ public class GroupMembershipServiceTests : IDisposable
 
         _permissionService = Substitute.For<IPermissionService>();
         _authOutboxWorker = Substitute.For<AuthOutboxWorker>(null, null);
-        _directoryOutboxWorker = Substitute.For<DirectoryOutboxWorker>(null, null);
+        _connectorOutboxWorker = Substitute.For<ConnectorOutboxWorker>(null, null);
 
         _service = new GroupMembershipService(
             _db,
             _permissionService,
             _authOutboxWorker,
-            _directoryOutboxWorker,
+            _connectorOutboxWorker,
             NullLogger<GroupMembershipService>.Instance
         );
     }
@@ -538,13 +538,11 @@ public class GroupMembershipServiceTests : IDisposable
     }
 
     [Fact]
-    public async Task CreateAndDeleteGroupMembership_CurrentYearLinkedGroup_EnqueuesDirectoryTasks()
+    public async Task CreateAndDeleteGroupMembership_CurrentYear_EnqueuesConnectorTasks()
     {
         var currentYear = Backend.Utils.DateTime.YearUtils.GetCommitteeYear();
         var m = CreateTestMember(Guid.NewGuid());
-        m.DirectoryEmailOverride = "override@example.org";
         var g = CreateTestGroup(20);
-        g.DirectoryGroupEmail = "committee@example.org";
         _db.Members.Add(m);
         _db.Groups.Add(g);
         await _db.SaveChangesAsync();
@@ -554,20 +552,19 @@ public class GroupMembershipServiceTests : IDisposable
             _userId,
             CancellationToken.None);
 
-        _directoryOutboxWorker.Received(1).EnqueueAddMemberTask("committee@example.org", "override@example.org", _db);
+        _connectorOutboxWorker.Received(1).EnqueueMemberAddedToGroupTasks(g.Id, Arg.Is<Member>(x => x.Id == m.Id), _db);
 
         await _service.DeleteGroupMembership(created.Id, _userId, CancellationToken.None);
 
-        _directoryOutboxWorker.Received(1).EnqueueRemoveMemberTask("committee@example.org", "override@example.org", _db);
+        _connectorOutboxWorker.Received(1).EnqueueMemberRemovedFromGroupTasks(g.Id, Arg.Is<Member>(x => x.Id == m.Id), created.Id, _db);
     }
 
     [Fact]
-    public async Task PatchGroupMembership_YearMovedOutOfAndIntoCurrentYear_EnqueuesDirectoryTasks()
+    public async Task PatchGroupMembership_YearMovedOutOfAndIntoCurrentYear_EnqueuesConnectorTasks()
     {
         var currentYear = Backend.Utils.DateTime.YearUtils.GetCommitteeYear();
         var m = CreateTestMember(Guid.NewGuid());
         var g = CreateTestGroup(21);
-        g.DirectoryGroupEmail = "committee@example.org";
         _db.Members.Add(m);
         _db.Groups.Add(g);
         var gm = new GroupMembership { Id = 50, Member = m, Group = g, MembershipYear = currentYear };
@@ -578,12 +575,12 @@ public class GroupMembershipServiceTests : IDisposable
         moveOutPatch.Replace(x => x.MembershipYear, currentYear - 1);
         await _service.PatchGroupMembership(50, _userId, moveOutPatch, CancellationToken.None);
 
-        _directoryOutboxWorker.Received(1).EnqueueRemoveMemberTask("committee@example.org", m.Email, _db);
+        _connectorOutboxWorker.Received(1).EnqueueMemberRemovedFromGroupTasks(g.Id, Arg.Is<Member>(x => x.Id == m.Id), 50u, _db);
 
         var moveInPatch = new JsonPatchDocument<GroupMembership>();
         moveInPatch.Replace(x => x.MembershipYear, currentYear);
         await _service.PatchGroupMembership(50, _userId, moveInPatch, CancellationToken.None);
 
-        _directoryOutboxWorker.Received(1).EnqueueAddMemberTask("committee@example.org", m.Email, _db);
+        _connectorOutboxWorker.Received(1).EnqueueMemberAddedToGroupTasks(g.Id, Arg.Is<Member>(x => x.Id == m.Id), _db);
     }
 }

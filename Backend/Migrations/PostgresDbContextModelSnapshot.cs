@@ -239,6 +239,97 @@ namespace Backend.Migrations
                     b.ToTable("AuthOutboxTasks");
                 });
 
+            modelBuilder.Entity("Backend.Models.Domain.Connector", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<bool>("AllowMemberOverride")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("ConfigurationJson")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("DryRun")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("Enabled")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<int>("Type")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Name")
+                        .IsUnique();
+
+                    b.ToTable("Connectors");
+                });
+
+            modelBuilder.Entity("Backend.Models.Domain.ConnectorOutboxTask", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<long>("ConnectorId")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("ExternalGroupIdentifier")
+                        .HasColumnType("text");
+
+                    b.Property<string>("ExternalMemberIdentifier")
+                        .HasColumnType("text");
+
+                    b.Property<long?>("GroupConnectionId")
+                        .HasColumnType("bigint");
+
+                    b.Property<long?>("GroupId")
+                        .HasColumnType("bigint");
+
+                    b.Property<Guid?>("MemberId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("NextAttemptAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("OldExternalMemberIdentifier")
+                        .HasColumnType("text");
+
+                    b.Property<int>("RetryCount")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("TaskType")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ConnectorId", "NextAttemptAt");
+
+                    b.ToTable("ConnectorOutboxTasks");
+                });
+
             modelBuilder.Entity("Backend.Models.Domain.CuratedMailinglist", b =>
                 {
                     b.Property<int>("Id")
@@ -260,41 +351,6 @@ namespace Backend.Migrations
                         .IsUnique();
 
                     b.ToTable("CuratedMailinglists");
-                });
-
-            modelBuilder.Entity("Backend.Models.Domain.DirectoryOutboxTask", b =>
-                {
-                    b.Property<long>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("bigint");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
-
-                    b.Property<DateTimeOffset>("CreatedAt")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<string>("GroupEmail")
-                        .IsRequired()
-                        .HasColumnType("text");
-
-                    b.Property<string>("MemberEmail")
-                        .HasColumnType("text");
-
-                    b.Property<DateTimeOffset>("NextAttemptAt")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<string>("OldMemberEmail")
-                        .HasColumnType("text");
-
-                    b.Property<int>("RetryCount")
-                        .HasColumnType("integer");
-
-                    b.Property<int>("TaskType")
-                        .HasColumnType("integer");
-
-                    b.HasKey("Id");
-
-                    b.ToTable("DirectoryOutboxTasks");
                 });
 
             modelBuilder.Entity("Backend.Models.Domain.Enrollment", b =>
@@ -391,10 +447,6 @@ namespace Backend.Migrations
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)");
 
-                    b.Property<string>("DirectoryGroupEmail")
-                        .HasMaxLength(255)
-                        .HasColumnType("character varying(255)");
-
                     b.Property<string>("GroupPictureFileName")
                         .HasColumnType("text");
 
@@ -411,11 +463,42 @@ namespace Backend.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("DirectoryGroupEmail")
-                        .IsUnique()
-                        .HasFilter("\"DirectoryGroupEmail\" IS NOT NULL");
-
                     b.ToTable("Groups");
+                });
+
+            modelBuilder.Entity("Backend.Models.Domain.GroupConnectorConnection", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<long>("ConnectorId")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("ExternalIdentifier")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)");
+
+                    b.Property<long>("GroupId")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("MetadataJson")
+                        .HasColumnType("jsonb");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("GroupId");
+
+                    b.HasIndex("ConnectorId", "ExternalIdentifier")
+                        .IsUnique();
+
+                    b.ToTable("GroupConnectorConnections");
                 });
 
             modelBuilder.Entity("Backend.Models.Domain.GroupMembership", b =>
@@ -516,10 +599,6 @@ namespace Backend.Migrations
                     b.Property<DateTimeOffset>("DateOfBirth")
                         .HasColumnType("timestamp with time zone");
 
-                    b.Property<string>("DirectoryEmailOverride")
-                        .HasMaxLength(100)
-                        .HasColumnType("character varying(100)");
-
                     b.Property<string>("Email")
                         .IsRequired()
                         .HasMaxLength(100)
@@ -602,10 +681,6 @@ namespace Backend.Migrations
                     b.HasIndex("CalendarId")
                         .IsUnique();
 
-                    b.HasIndex("DirectoryEmailOverride")
-                        .IsUnique()
-                        .HasFilter("\"DirectoryEmailOverride\" IS NOT NULL AND \"IsDeleted\" = false");
-
                     b.HasIndex("Email")
                         .IsUnique()
                         .HasFilter("\"IsDeleted\" = false");
@@ -615,6 +690,49 @@ namespace Backend.Migrations
                         .HasFilter("\"IsDeleted\" = false");
 
                     b.ToTable("Members");
+                });
+
+            modelBuilder.Entity("Backend.Models.Domain.MemberConnectorConnection", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<long>("ConnectorId")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("ExternalAccountId")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)");
+
+                    b.Property<string>("ExternalIdentifier")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)");
+
+                    b.Property<Guid>("MemberId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("MetadataJson")
+                        .HasColumnType("jsonb");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ConnectorId", "ExternalIdentifier")
+                        .IsUnique()
+                        .HasFilter("\"ExternalIdentifier\" IS NOT NULL");
+
+                    b.HasIndex("MemberId", "ConnectorId")
+                        .IsUnique();
+
+                    b.ToTable("MemberConnectorConnections");
                 });
 
             modelBuilder.Entity("Backend.Models.Domain.Payment", b =>
@@ -1016,6 +1134,17 @@ namespace Backend.Migrations
                     b.Navigation("CreatedBy");
                 });
 
+            modelBuilder.Entity("Backend.Models.Domain.ConnectorOutboxTask", b =>
+                {
+                    b.HasOne("Backend.Models.Domain.Connector", "Connector")
+                        .WithMany("OutboxTasks")
+                        .HasForeignKey("ConnectorId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Connector");
+                });
+
             modelBuilder.Entity("Backend.Models.Domain.Enrollment", b =>
                 {
                     b.HasOne("Backend.Models.Domain.Activity", "Activity")
@@ -1033,6 +1162,25 @@ namespace Backend.Migrations
                     b.Navigation("Activity");
 
                     b.Navigation("Member");
+                });
+
+            modelBuilder.Entity("Backend.Models.Domain.GroupConnectorConnection", b =>
+                {
+                    b.HasOne("Backend.Models.Domain.Connector", "Connector")
+                        .WithMany("GroupConnections")
+                        .HasForeignKey("ConnectorId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Backend.Models.Domain.Group", "Group")
+                        .WithMany("ConnectorConnections")
+                        .HasForeignKey("GroupId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Connector");
+
+                    b.Navigation("Group");
                 });
 
             modelBuilder.Entity("Backend.Models.Domain.GroupMembership", b =>
@@ -1058,6 +1206,25 @@ namespace Backend.Migrations
                     b.Navigation("Member");
 
                     b.Navigation("RoleAlias");
+                });
+
+            modelBuilder.Entity("Backend.Models.Domain.MemberConnectorConnection", b =>
+                {
+                    b.HasOne("Backend.Models.Domain.Connector", "Connector")
+                        .WithMany("MemberConnections")
+                        .HasForeignKey("ConnectorId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Backend.Models.Domain.Member", "Member")
+                        .WithMany("ConnectorConnections")
+                        .HasForeignKey("MemberId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Connector");
+
+                    b.Navigation("Member");
                 });
 
             modelBuilder.Entity("Backend.Models.Domain.Payment", b =>
@@ -1155,6 +1322,15 @@ namespace Backend.Migrations
                     b.Navigation("SpecificationQuestions");
                 });
 
+            modelBuilder.Entity("Backend.Models.Domain.Connector", b =>
+                {
+                    b.Navigation("GroupConnections");
+
+                    b.Navigation("MemberConnections");
+
+                    b.Navigation("OutboxTasks");
+                });
+
             modelBuilder.Entity("Backend.Models.Domain.Enrollment", b =>
                 {
                     b.Navigation("SpecificationAnswers");
@@ -1162,12 +1338,16 @@ namespace Backend.Migrations
 
             modelBuilder.Entity("Backend.Models.Domain.Group", b =>
                 {
+                    b.Navigation("ConnectorConnections");
+
                     b.Navigation("GroupMemberships");
                 });
 
             modelBuilder.Entity("Backend.Models.Domain.Member", b =>
                 {
                     b.Navigation("Announcements");
+
+                    b.Navigation("ConnectorConnections");
 
                     b.Navigation("Enrollments");
 

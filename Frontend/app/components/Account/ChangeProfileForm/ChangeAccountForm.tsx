@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import toast from "react-hot-toast";
 import { deleteMembersById, getMembersByIdMailinglists } from "~/api";
 import type { MemberMailinglistDto, MemberResponseDto } from "~/api/types.gen";
+import AccountConnectorOverridesSection from "~/components/Connectors/AccountConnectorOverridesSection";
 import Tile from "~/components/Tiles/Tile";
 import Button from "~/components/UI/Button";
 import Checkbox from "~/components/UI/Checkbox";
@@ -36,7 +37,7 @@ export default function ChangeAccountForm({
   member: MemberResponseDto;
 }) {
   const authService = useAuth();
-  const { setMember, directoryEnabled } = useApp();
+  const { setMember } = useApp();
   const [saving, setSaving] = useState(false);
   const [loadingMailingLists, setLoadingMailingLists] = useState(false);
   const [mailingListsUnavailable, setMailingListsUnavailable] = useState(false);
@@ -96,7 +97,6 @@ export default function ChangeAccountForm({
       city: member.city || "",
       parentPhoneNumber: member.parentPhoneNumber || "",
       preferredLanguage: member.preferredLanguage ?? "EN",
-      directoryEmailOverride: member.directoryEmailOverride || "",
     });
   }, [member]);
 
@@ -182,20 +182,6 @@ export default function ChangeAccountForm({
             </a>
           </div>
         </div>
-        {directoryEnabled && (
-          <Input
-            label={t("directory_email_override")}
-            type="email"
-            placeholder="name@example.org"
-            value={formData.directoryEmailOverride || ""}
-            onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
-              setFormData({
-                ...formData,
-                directoryEmailOverride: e.target.value,
-              })
-            }
-          />
-        )}
       </FormSection>
 
       <FormSection title={t("address")} columns={3}>
@@ -266,6 +252,13 @@ export default function ChangeAccountForm({
         <p className="text-sm text-gray-500 italic">
           {t("mailinglists_unavailable")}
         </p>
+      )}
+
+      {member.id && (
+        <AccountConnectorOverridesSection
+          memberId={member.id}
+          primaryEmail={member.email}
+        />
       )}
 
       <FormSection columns={2}>

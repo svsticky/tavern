@@ -31,8 +31,7 @@ public class SettingsService : ISettingsService
         "boardprimarydark",
         "studystartdates",
         "committeecreationdate",
-        "mainboardmail",
-        "directoryenabled"
+        "mainboardmail"
     };
 
     /// <summary>
@@ -92,7 +91,7 @@ public class SettingsService : ISettingsService
         else if (name.Equals("CommitteeCreationDate", StringComparison.OrdinalIgnoreCase))
         {
             YearUtils.CommitteeCreationDate = value;
-            UpdateCommitteeDirectorySyncSchedule(value);
+            UpdateCommitteeConnectorSyncSchedule(value);
         }
 
         return setting;
@@ -115,7 +114,7 @@ public class SettingsService : ISettingsService
         else if (name.Equals("CommitteeCreationDate", StringComparison.OrdinalIgnoreCase))
         {
             YearUtils.CommitteeCreationDate = value;
-            UpdateCommitteeDirectorySyncSchedule(value);
+            UpdateCommitteeConnectorSyncSchedule(value);
         }
     }
 
@@ -136,7 +135,7 @@ public class SettingsService : ISettingsService
         else if (name.Equals("CommitteeCreationDate", StringComparison.OrdinalIgnoreCase))
         {
             YearUtils.CommitteeCreationDate = "08-01";
-            UpdateCommitteeDirectorySyncSchedule("08-01");
+            UpdateCommitteeConnectorSyncSchedule("08-01");
         }
     }
 
@@ -164,21 +163,21 @@ public class SettingsService : ISettingsService
         else if (name.Equals("CommitteeCreationDate", StringComparison.OrdinalIgnoreCase))
         {
             YearUtils.CommitteeCreationDate = setting.Value;
-            UpdateCommitteeDirectorySyncSchedule(setting.Value);
+            UpdateCommitteeConnectorSyncSchedule(setting.Value);
         }
     }
 
-    private void UpdateCommitteeDirectorySyncSchedule(string? committeeCreationDate)
+    private void UpdateCommitteeConnectorSyncSchedule(string? committeeCreationDate)
     {
         var recurringJobOptions = new RecurringJobOptions
         {
             TimeZone = AssociationTimeZoneUtils.Get()
         };
 
-        _recurringJobManager.AddOrUpdate<DirectoryOutboxWorker>(
-            DirectoryOutboxWorker.CommitteeYearSyncJobId,
+        _recurringJobManager.AddOrUpdate<ConnectorOutboxWorker>(
+            ConnectorOutboxWorker.CommitteeYearSyncJobId,
             worker => worker.ReconcileCommitteeGroupsAsync(),
-            DirectoryOutboxWorker.BuildCommitteeYearSyncCronExpression(committeeCreationDate),
+            ConnectorOutboxWorker.BuildCommitteeYearSyncCronExpression(committeeCreationDate),
             recurringJobOptions
         );
     }

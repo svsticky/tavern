@@ -244,8 +244,8 @@ public class SettingsServiceTests : IDisposable
             await _service.CreateSetting("CommitteeCreationDate", "09-15", _userId, CancellationToken.None);
             Assert.Equal("09-15", Backend.Utils.DateTime.YearUtils.CommitteeCreationDate);
             _recurringJobManagerMock.Received(1).AddOrUpdate(
-                DirectoryOutboxWorker.CommitteeYearSyncJobId,
-                Arg.Is<Job>(j => j.Type == typeof(DirectoryOutboxWorker) && j.Method.Name == nameof(DirectoryOutboxWorker.ReconcileCommitteeGroupsAsync)),
+                ConnectorOutboxWorker.CommitteeYearSyncJobId,
+                Arg.Is<Job>(j => j.Type == typeof(ConnectorOutboxWorker) && j.Method.Name == nameof(ConnectorOutboxWorker.ReconcileCommitteeGroupsAsync)),
                 "5 0 15 9 *",
                 Arg.Any<RecurringJobOptions>());
 
@@ -257,8 +257,8 @@ public class SettingsServiceTests : IDisposable
             await _service.UpdateSetting("CommitteeCreationDate", "10-15", _userId, CancellationToken.None);
             Assert.Equal("10-15", Backend.Utils.DateTime.YearUtils.CommitteeCreationDate);
             _recurringJobManagerMock.Received(1).AddOrUpdate(
-                DirectoryOutboxWorker.CommitteeYearSyncJobId,
-                Arg.Is<Job>(j => j.Type == typeof(DirectoryOutboxWorker) && j.Method.Name == nameof(DirectoryOutboxWorker.ReconcileCommitteeGroupsAsync)),
+                ConnectorOutboxWorker.CommitteeYearSyncJobId,
+                Arg.Is<Job>(j => j.Type == typeof(ConnectorOutboxWorker) && j.Method.Name == nameof(ConnectorOutboxWorker.ReconcileCommitteeGroupsAsync)),
                 "5 0 15 10 *",
                 Arg.Any<RecurringJobOptions>());
 
@@ -278,8 +278,8 @@ public class SettingsServiceTests : IDisposable
             await _service.PatchSetting("CommitteeCreationDate", patchCc, _userId, CancellationToken.None);
             Assert.Equal("11-15", Backend.Utils.DateTime.YearUtils.CommitteeCreationDate);
             _recurringJobManagerMock.Received(1).AddOrUpdate(
-                DirectoryOutboxWorker.CommitteeYearSyncJobId,
-                Arg.Is<Job>(j => j.Type == typeof(DirectoryOutboxWorker) && j.Method.Name == nameof(DirectoryOutboxWorker.ReconcileCommitteeGroupsAsync)),
+                ConnectorOutboxWorker.CommitteeYearSyncJobId,
+                Arg.Is<Job>(j => j.Type == typeof(ConnectorOutboxWorker) && j.Method.Name == nameof(ConnectorOutboxWorker.ReconcileCommitteeGroupsAsync)),
                 "5 0 15 11 *",
                 Arg.Any<RecurringJobOptions>());
 
@@ -291,8 +291,8 @@ public class SettingsServiceTests : IDisposable
             await _service.DeleteSetting("CommitteeCreationDate", _userId, CancellationToken.None);
             Assert.Equal("08-01", Backend.Utils.DateTime.YearUtils.CommitteeCreationDate);
             _recurringJobManagerMock.Received(1).AddOrUpdate(
-                DirectoryOutboxWorker.CommitteeYearSyncJobId,
-                Arg.Is<Job>(j => j.Type == typeof(DirectoryOutboxWorker) && j.Method.Name == nameof(DirectoryOutboxWorker.ReconcileCommitteeGroupsAsync)),
+                ConnectorOutboxWorker.CommitteeYearSyncJobId,
+                Arg.Is<Job>(j => j.Type == typeof(ConnectorOutboxWorker) && j.Method.Name == nameof(ConnectorOutboxWorker.ReconcileCommitteeGroupsAsync)),
                 "5 0 1 8 *",
                 Arg.Any<RecurringJobOptions>());
         }

@@ -5,7 +5,7 @@ using Backend.Interfaces;
 using Backend.Services;
 using Backend.Services.AccountingToolServices;
 using Backend.Services.AuthServices;
-using Backend.Services.DirectoryServices;
+using Backend.Services.ConnectorServices;
 using Backend.Services.Domain;
 using Backend.Services.FileCompressServices;
 using Backend.Services.MailServices;
@@ -260,22 +260,9 @@ internal static class ServiceExtensions
             };
         });
 
-        // Directory Services
-        services.AddScoped<IDirectoryOptionsProvider, DirectoryOptionsProvider>();
-        services.AddScoped<DirectoryOptions>(sp => sp.GetRequiredService<IDirectoryOptionsProvider>().GetOptions());
-        services.AddScoped(sp => new GoogleWorkspaceDirectoryService(
-            sp.GetRequiredService<IDirectoryOptionsProvider>(),
-            sp.GetRequiredService<ILogger<GoogleWorkspaceDirectoryService>>()));
-        services.AddScoped<IDirectoryGroupSyncService>(sp =>
-        {
-            var options = sp.GetRequiredService<IDirectoryOptionsProvider>().GetOptions();
-
-            return options.Provider.ToUpperInvariant() switch
-            {
-                "GOOGLE" or "GOOGLEWORKSPACE" => sp.GetRequiredService<GoogleWorkspaceDirectoryService>(),
-                _ => throw new NotSupportedException($"Unsupported directory provider: '{options.Provider}'.")
-            };
-        });
+        // Connector Providers
+        services.AddSingleton<IConnectorProvider, GoogleWorkspaceConnectorProvider>();
+        services.AddSingleton<IConnectorProviderRegistry, ConnectorProviderRegistry>();
 
         return services;
     }
@@ -304,10 +291,11 @@ internal static class ServiceExtensions
         services.AddScoped<IRegistrationDocumentService, RegistrationDocumentService>();
         services.AddScoped<IRegisterSlideService, RegisterSlideService>();
         services.AddScoped<IExternalLinkService, ExternalLinkService>();
+        services.AddScoped<IConnectorService, ConnectorService>();
 
         services.AddScoped<INameChangedListener>(sp => sp.GetRequiredService<AbstractMailSubscriptionService>());
         services.AddScoped<IMailChangedListener>(sp => sp.GetRequiredService<AbstractMailSubscriptionService>());
-        services.AddScoped<IMailChangedListener, DirectoryMailChangedListener>();
+        services.AddScoped<IMailChangedListener, ConnectorMailChangedListener>();
 
         return services;
     }
@@ -321,8 +309,8 @@ internal static class ServiceExtensions
         services.AddHostedService<YearSettingsRefreshWorker>();
         services.AddSingleton<MailSubscriptionOutboxWorker>();
         services.AddHostedService(sp => sp.GetRequiredService<MailSubscriptionOutboxWorker>());
-        services.AddSingleton<DirectoryOutboxWorker>();
-        services.AddHostedService(sp => sp.GetRequiredService<DirectoryOutboxWorker>());
+        services.AddSingleton<ConnectorOutboxWorker>();
+        services.AddHostedService(sp => sp.GetRequiredService<ConnectorOutboxWorker>());
 
         services.AddScoped<IFileCompressService, FileCompressService>();
         services.AddScoped<IPaymentValidationService, PaymentValidationService>();
@@ -360,10 +348,11 @@ internal static class ServiceExtensions
             recurringJobOptions
         );
 
-        recurringJobManager.AddOrUpdate<DirectoryOutboxWorker>(
-            DirectoryOutboxWorker.CommitteeYearSyncJobId,
+        recurringJobManager.RemoveIfExists(ConnectorOutboxWorker.LegacyCommitteeYearSyncJobId);
+        recurringJobManager.AddOrUpdate<ConnectorOutboxWorker>(
+            ConnectorOutboxWorker.CommitteeYearSyncJobId,
             worker => worker.ReconcileCommitteeGroupsAsync(),
-            DirectoryOutboxWorker.BuildCommitteeYearSyncCronExpression(db.Settings.Find("CommitteeCreationDate")?.Value),
+            ConnectorOutboxWorker.BuildCommitteeYearSyncCronExpression(db.Settings.Find("CommitteeCreationDate")?.Value),
             recurringJobOptions
         );
 

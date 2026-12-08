@@ -1,4 +1,4 @@
-import { getEnv } from "~/util/config.utils";
+import { getSettingsById } from "~/api";
 import { BOARD_THEME_SETTINGS } from "~/util/theme-settings";
 
 /** How long the server keeps a fetched board color before asking the backend again. */
@@ -32,15 +32,19 @@ export async function getBoardPrimaryColor(now = Date.now()): Promise<string> {
   let color: string = DEFAULT_PRIMARY;
 
   try {
-    const apiUrl = getEnv("ApiUrl") ?? "http://localhost:8080";
-    const response = await fetch(`${apiUrl}/settings/BoardPrimary`, {
-      signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+    const response = await getSettingsById({
+      path: { id: "BoardPrimary" },
+      timeout: FETCH_TIMEOUT_MS,
     });
 
-    if (response.ok) {
-      const setting = (await response.json()) as { value?: unknown };
-      if (isHexColor(setting.value)) color = setting.value;
+    if (response.error) throw response.error;
+
+    if (!isHexColor(response.data?.value)) {
+      throw new Error(
+        `The board primary color is not a hex color: ${response.data?.value}`,
+      );
     }
+    color = response.data.value;
   } catch (error) {
     console.warn("Could not load the board color for the app icons.", error);
   }

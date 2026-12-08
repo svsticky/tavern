@@ -6,8 +6,14 @@ import {
   resetBoardColorCache,
 } from "~/util/board-theme.server";
 
-const respondWith = (body: unknown, ok = true) =>
-  vi.fn().mockResolvedValue({ ok, json: async () => body });
+const { getSettingsById } = vi.hoisted(() => ({
+  getSettingsById: vi.fn(),
+}));
+
+vi.mock("~/api", () => ({ getSettingsById }));
+
+const respondWith = (data: unknown) =>
+  getSettingsById.mockResolvedValue({ data, error: undefined });
 
 describe("isHexColor", () => {
   it.each(["#abc", "#abcd", "#aabbcc", "#AABBCCDD"])("accepts %s", (c) => {
@@ -32,50 +38,61 @@ describe("getBoardPrimaryColor", () => {
 
   beforeEach(() => {
     resetBoardColorCache();
+    getSettingsById.mockReset();
     warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
   });
 
   afterEach(() => {
-    vi.unstubAllGlobals();
     warnSpy.mockRestore();
   });
 
   it("returns the board color from the backend", async () => {
-    const fetchMock = respondWith({ name: "BoardPrimary", value: "#123456" });
-    vi.stubGlobal("fetch", fetchMock);
+    respondWith({ name: "BoardPrimary", value: "#123456" });
 
     await expect(getBoardPrimaryColor()).resolves.toBe("#123456");
-    expect(fetchMock.mock.calls[0][0]).toMatch(/\/settings\/BoardPrimary$/);
+    expect(getSettingsById).toHaveBeenCalledWith(
+      expect.objectContaining({ path: { id: "BoardPrimary" } }),
+    );
+  });
+
+  it("asks the backend with a timeout, so the icons never hang on a slow backend", async () => {
+    respondWith({ value: "#123456" });
+
+    await getBoardPrimaryColor();
+
+    expect(getSettingsById).toHaveBeenCalledWith(
+      expect.objectContaining({ timeout: expect.any(Number) }),
+    );
   });
 
   it("falls back to the default color for a value that isn't a hex color", async () => {
-    vi.stubGlobal("fetch", respondWith({ value: 'red"/><script>' }));
+    respondWith({ value: 'red"/><script>' });
 
     await expect(getBoardPrimaryColor()).resolves.toBe("#fa6b20");
   });
 
   it("falls back to the default color when the backend returns an error", async () => {
-    vi.stubGlobal("fetch", respondWith({}, false));
+    getSettingsById.mockResolvedValue({ data: undefined, error: {} });
 
     await expect(getBoardPrimaryColor()).resolves.toBe("#fa6b20");
+    expect(warnSpy).toHaveBeenCalled();
   });
 
   it("falls back to the default color when the backend can't be reached", async () => {
-    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("down")));
+    getSettingsById.mockRejectedValue(new Error("down"));
 
     await expect(getBoardPrimaryColor()).resolves.toBe("#fa6b20");
     expect(warnSpy).toHaveBeenCalled();
   });
 
   it("caches the color and asks the backend again once the cache expires", async () => {
-    const fetchMock = respondWith({ value: "#123456" });
-    vi.stubGlobal("fetch", fetchMock);
+    respondWith({ value: "#123456" });
 
     await getBoardPrimaryColor(0);
     await getBoardPrimaryColor(BOARD_COLOR_CACHE_MS - 1);
-    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(getSettingsById).toHaveBeenCalledTimes(1);
 
     await getBoardPrimaryColor(BOARD_COLOR_CACHE_MS);
-    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(getSettingsById).toHaveBeenCalledTimes(2);
   });
 });

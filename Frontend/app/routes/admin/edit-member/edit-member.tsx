@@ -1,14 +1,18 @@
 import { t } from "i18next";
-import { CircleAlert } from "lucide-react";
+import { CircleAlert, PlugIcon, Settings2Icon } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router";
-import type {
-  GroupMembershipResponseDto,
-  Study,
-  StudyEnrollmentResponseDto,
-  StudyStatus,
+import {
+  type ConnectorResponseDto,
+  type GroupMembershipResponseDto,
+  getConnectorsEligibleByMemberId,
+  getConnectorsMemberConnections,
+  type Study,
+  type StudyEnrollmentResponseDto,
+  type StudyStatus,
 } from "~/api";
 import ChangeProfilePicture from "~/components/Account/ChangeProfilePicture/ChangeProfilePicture";
+import MemberConnectionsPanel from "~/components/Connectors/MemberConnectionsPanel";
 import GroupMembershipOverview from "~/components/Group/GroupMembershipOverview";
 import BorderedTile from "~/components/Tiles/BorderedTile";
 import type { Column } from "~/components/Tiles/DataTableTile";
@@ -56,6 +60,13 @@ import {
 export default function EditMemberPage() {
   const navigate = useNavigate();
   const { id: memberId } = useParams<{ id: string }>();
+  const [activeTab, setActiveTab] = useState<"general" | "connectors">(
+    "general",
+  );
+  const [eligibleConnectors, setEligibleConnectors] = useState<
+    ConnectorResponseDto[]
+  >([]);
+  const [showConnectorsTab, setShowConnectorsTab] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [confirmModal, confirm] = useConfirm();
@@ -169,6 +180,38 @@ export default function EditMemberPage() {
     };
   }, [memberId]);
 
+  useEffect(() => {
+    if (!memberId) return;
+    let cancelled = false;
+
+    Promise.all([
+      getConnectorsEligibleByMemberId({ path: { memberId } }),
+      getConnectorsMemberConnections({ query: { memberId } }),
+    ])
+      .then(([eligibleRes, memberConnsRes]) => {
+        if (cancelled) return;
+        const eligible = eligibleRes?.data ?? [];
+        const hasExistingConnection = (memberConnsRes?.data ?? []).length > 0;
+        const visible = eligible.length > 0 || hasExistingConnection;
+        setEligibleConnectors(eligible);
+        setShowConnectorsTab(visible);
+        if (!visible) {
+          setActiveTab("general");
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setEligibleConnectors([]);
+          setShowConnectorsTab(false);
+          setActiveTab("general");
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [memberId]);
+
   if (loading) return t("loading");
 
   return (
@@ -177,300 +220,359 @@ export default function EditMemberPage() {
       <div className="flex flex-col lg:flex-row gap-12">
         <ChangeProfilePicture userId={memberId!} />
 
-        <Form className="w-full space-y-8">
-          <FormSection title={t("personal_info")} columns={2}>
-            <Input
-              label={t("first_name")}
-              value={formData.firstName}
-              onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
-                setFormData({ ...formData, firstName: e.target.value })
-              }
-            />
-            <Input
-              label={t("last_name")}
-              value={formData.lastName}
-              onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
-                setFormData({ ...formData, lastName: e.target.value })
-              }
-            />
-            <Input
-              label={t("student_number")}
-              value={formData.studentNumber}
-              onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
-                setFormData({
-                  ...formData,
-                  studentNumber: e.target.value,
-                })
-              }
-              required
-            />
-            <Input
-              label={t("date_of_birth")}
-              type="date"
-              value={formData.dateOfBirth}
-              onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
-                setFormData({ ...formData, dateOfBirth: e.target.value })
-              }
-            />
-            <Input
-              className="border-transparent bg-transparent p-0 cursor-default text-gray-900 disabled:text-gray-900"
-              label={t("email")}
-              type="email"
-              value={email}
-              disabled
-            />
-          </FormSection>
+        <div className="w-full space-y-6">
+          {showConnectorsTab && (
+            <div
+              className="flex gap-2 border-b border-slate-200 pb-3"
+              role="tablist"
+            >
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeTab === "general"}
+                onClick={() => setActiveTab("general")}
+                className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition-colors cursor-pointer ${
+                  activeTab === "general"
+                    ? "bg-(--board-primary) text-white shadow-sm"
+                    : "bg-slate-100 text-slate-700 hover:bg-slate-200"
+                }`}
+              >
+                <Settings2Icon className="w-4 h-4" />
+                {t("general")}
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeTab === "connectors"}
+                onClick={() => setActiveTab("connectors")}
+                className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition-colors cursor-pointer ${
+                  activeTab === "connectors"
+                    ? "bg-(--board-primary) text-white shadow-sm"
+                    : "bg-slate-100 text-slate-700 hover:bg-slate-200"
+                }`}
+              >
+                <PlugIcon className="w-4 h-4" />
+                {t("connectors")}
+              </button>
+            </div>
+          )}
 
-          {/* Contact & Adres */}
-          <FormSection title={t("contact_and_address")} columns={2}>
-            <Input
-              label={t("phone_number")}
-              value={formData.phoneNumber}
-              onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
-                setFormData({ ...formData, phoneNumber: e.target.value })
-              }
-            />
-            <Input
-              label={t("parent_phone_number")}
-              value={formData.parentPhoneNumber}
-              onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
-                setFormData({ ...formData, parentPhoneNumber: e.target.value })
-              }
-            />
-            <div className="md:col-span-2 grid grid-cols-3 gap-4">
-              <div className="col-span-2">
+          {activeTab === "general" || !showConnectorsTab ? (
+            <Form className="w-full space-y-8">
+              <FormSection title={t("personal_info")} columns={2}>
                 <Input
-                  label={t("street")}
-                  value={formData.street}
+                  label={t("first_name")}
+                  value={formData.firstName}
                   onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
-                    setFormData({ ...formData, street: e.target.value })
+                    setFormData({ ...formData, firstName: e.target.value })
                   }
                 />
-              </div>
-              <Input
-                label={t("house_number")}
-                value={formData.houseNumber}
-                onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
-                  setFormData({ ...formData, houseNumber: e.target.value })
-                }
-              />
-            </div>
-            <Input
-              label={t("postal_code")}
-              required
-              value={formData.postalCode}
-              onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
-                setFormData({ ...formData, postalCode: e.target.value })
-              }
-            />
-            <div className="md:col-span-2">
-              <Input
-                label={t("city")}
-                required
-                value={formData.city}
-                onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
-                  setFormData({ ...formData, city: e.target.value })
-                }
-              />
-            </div>
-          </FormSection>
+                <Input
+                  label={t("last_name")}
+                  value={formData.lastName}
+                  onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
+                    setFormData({ ...formData, lastName: e.target.value })
+                  }
+                />
+                <Input
+                  label={t("student_number")}
+                  value={formData.studentNumber}
+                  onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
+                    setFormData({
+                      ...formData,
+                      studentNumber: e.target.value,
+                    })
+                  }
+                  required
+                />
+                <Input
+                  label={t("date_of_birth")}
+                  type="date"
+                  value={formData.dateOfBirth}
+                  onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
+                    setFormData({ ...formData, dateOfBirth: e.target.value })
+                  }
+                />
+                <Input
+                  className="border-transparent bg-transparent p-0 cursor-default text-gray-900 disabled:text-gray-900"
+                  label={t("email")}
+                  type="email"
+                  value={email}
+                  disabled
+                />
+              </FormSection>
 
-          {/* Administratieve Status (Nieuw) */}
-          <section>
-            <FormHeader title={t("status_and_membership")} />
-            <Tile className="grid grid-cols-1 md:grid-cols-3 gap-4 p-5 bg-blue-50/50">
-              <Checkbox
-                label={t("gratie")}
-                checked={formData.gratie}
-                onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
-                  setFormData({ ...formData, gratie: e.target.checked })
-                }
-              />
-              <Checkbox
-                label={t("lid_van_verdienste")}
-                checked={formData.lidVanVerdienste}
-                onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
-                  setFormData({
-                    ...formData,
-                    lidVanVerdienste: e.target.checked,
-                  })
-                }
-              />
-              <Checkbox
-                label={t("ere_lid")}
-                checked={formData.ereLid}
-                onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
-                  setFormData({ ...formData, ereLid: e.target.checked })
-                }
-              />
-              <Checkbox
-                label={t("begunstiger")}
-                checked={formData.begunstiger}
-                onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
-                  setFormData({ ...formData, begunstiger: e.target.checked })
-                }
-              />
-              <Checkbox
-                label={t("suspended")}
-                checked={formData.suspended}
-                className="text-red-600 font-bold"
-                onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
-                  setFormData({ ...formData, suspended: e.target.checked })
-                }
-              />
-            </Tile>
-            {!hasPaidMembership && (
-              <div className="mt-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3">
-                <div className="flex items-center gap-2 text-amber-800">
-                  <CircleAlert className="w-5 h-5 shrink-0" />
-                  <span className="text-sm font-medium">
-                    {isBegunstiger
-                      ? t("begunstiger_fee_unpaid")
-                      : t("membership_fee_unpaid")}
-                  </span>
+              {/* Contact & Adres */}
+              <FormSection title={t("contact_and_address")} columns={2}>
+                <Input
+                  label={t("phone_number")}
+                  value={formData.phoneNumber}
+                  onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
+                    setFormData({ ...formData, phoneNumber: e.target.value })
+                  }
+                />
+                <Input
+                  label={t("parent_phone_number")}
+                  value={formData.parentPhoneNumber}
+                  onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
+                    setFormData({
+                      ...formData,
+                      parentPhoneNumber: e.target.value,
+                    })
+                  }
+                />
+                <div className="md:col-span-2 grid grid-cols-3 gap-4">
+                  <div className="col-span-2">
+                    <Input
+                      label={t("street")}
+                      value={formData.street}
+                      onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
+                        setFormData({ ...formData, street: e.target.value })
+                      }
+                    />
+                  </div>
+                  <Input
+                    label={t("house_number")}
+                    value={formData.houseNumber}
+                    onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
+                      setFormData({ ...formData, houseNumber: e.target.value })
+                    }
+                  />
                 </div>
+                <Input
+                  label={t("postal_code")}
+                  required
+                  value={formData.postalCode}
+                  onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
+                    setFormData({ ...formData, postalCode: e.target.value })
+                  }
+                />
+                <div className="md:col-span-2">
+                  <Input
+                    label={t("city")}
+                    required
+                    value={formData.city}
+                    onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
+                      setFormData({ ...formData, city: e.target.value })
+                    }
+                  />
+                </div>
+              </FormSection>
+
+              {/* Administratieve Status (Nieuw) */}
+              <section>
+                <FormHeader title={t("status_and_membership")} />
+                <Tile className="grid grid-cols-1 md:grid-cols-3 gap-4 p-5 bg-blue-50/50">
+                  <Checkbox
+                    label={t("gratie")}
+                    checked={formData.gratie}
+                    onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
+                      setFormData({ ...formData, gratie: e.target.checked })
+                    }
+                  />
+                  <Checkbox
+                    label={t("lid_van_verdienste")}
+                    checked={formData.lidVanVerdienste}
+                    onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
+                      setFormData({
+                        ...formData,
+                        lidVanVerdienste: e.target.checked,
+                      })
+                    }
+                  />
+                  <Checkbox
+                    label={t("ere_lid")}
+                    checked={formData.ereLid}
+                    onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
+                      setFormData({ ...formData, ereLid: e.target.checked })
+                    }
+                  />
+                  <Checkbox
+                    label={t("begunstiger")}
+                    checked={formData.begunstiger}
+                    onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
+                      setFormData({
+                        ...formData,
+                        begunstiger: e.target.checked,
+                      })
+                    }
+                  />
+                  <Checkbox
+                    label={t("suspended")}
+                    checked={formData.suspended}
+                    className="text-red-600 font-bold"
+                    onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
+                      setFormData({ ...formData, suspended: e.target.checked })
+                    }
+                  />
+                </Tile>
+                {!hasPaidMembership && (
+                  <div className="mt-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3">
+                    <div className="flex items-center gap-2 text-amber-800">
+                      <CircleAlert className="w-5 h-5 shrink-0" />
+                      <span className="text-sm font-medium">
+                        {isBegunstiger
+                          ? t("begunstiger_fee_unpaid")
+                          : t("membership_fee_unpaid")}
+                      </span>
+                    </div>
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      className="border-amber-300 text-amber-800 hover:bg-amber-100 whitespace-nowrap"
+                      onClick={async () => {
+                        const label = isBegunstiger
+                          ? t("mark_begunstiger_fee_as_paid")
+                          : t("mark_membership_as_paid");
+                        const message = isBegunstiger
+                          ? t("are_you_sure_mark_begunstiger_fee_as_paid")
+                          : t("are_you_sure_mark_membership_as_paid");
+
+                        if (
+                          !(await confirm(message, {
+                            title: label,
+                            confirmLabel: label,
+                            variant: "primary",
+                          }))
+                        ) {
+                          return;
+                        }
+
+                        const markAsPaid = isBegunstiger
+                          ? handleMarkBegunstigerFeeAsPaid
+                          : handleMarkMembershipAsPaid;
+                        markAsPaid(memberId, setMarkingPaid, () =>
+                          setHasPaidMembership(true),
+                        );
+                      }}
+                      disabled={markingPaid}
+                    >
+                      {isBegunstiger
+                        ? t("mark_begunstiger_fee_as_paid")
+                        : t("mark_membership_as_paid")}
+                    </Button>
+                  </div>
+                )}
+              </section>
+
+              {/* Notities (Admin Only) */}
+              <section>
+                <FormHeader title={t("internal_notes")} />
+                <textarea
+                  className="w-full p-3 border rounded-md min-h-[100px]"
+                  value={formData.notes}
+                  placeholder={t("internal_notes_placeholder")}
+                  onChange={(e) =>
+                    setFormData({ ...formData, notes: e.target.value })
+                  }
+                />
+              </section>
+
+              <div className="flex flex-col sm:flex-row gap-4">
+                <Button
+                  onClick={() =>
+                    handleSaveMember(memberId, formData, setSaving)
+                  }
+                  disabled={saving}
+                  className="flex-1"
+                >
+                  {saving ? t("saving") : t("save")}
+                </Button>
+
                 <Button
                   type="button"
                   variant="secondary"
-                  className="border-amber-300 text-amber-800 hover:bg-amber-100 whitespace-nowrap"
                   onClick={async () => {
-                    const label = isBegunstiger
-                      ? t("mark_begunstiger_fee_as_paid")
-                      : t("mark_membership_as_paid");
-                    const message = isBegunstiger
-                      ? t("are_you_sure_mark_begunstiger_fee_as_paid")
-                      : t("are_you_sure_mark_membership_as_paid");
-
                     if (
-                      !(await confirm(message, {
-                        title: label,
-                        confirmLabel: label,
-                        variant: "primary",
+                      !(await confirm(t("are_you_sure_delete_member"), {
+                        title: t("delete"),
+                        confirmLabel: t("delete"),
                       }))
                     ) {
                       return;
                     }
-
-                    const markAsPaid = isBegunstiger
-                      ? handleMarkBegunstigerFeeAsPaid
-                      : handleMarkMembershipAsPaid;
-                    markAsPaid(memberId, setMarkingPaid, () =>
-                      setHasPaidMembership(true),
+                    handleDeleteMember(memberId, setLoading, () =>
+                      navigate("/admin/members"),
                     );
                   }}
-                  disabled={markingPaid}
+                  className="bg-red-600 hover:bg-red-700 text-white border-transparent"
                 >
-                  {isBegunstiger
-                    ? t("mark_begunstiger_fee_as_paid")
-                    : t("mark_membership_as_paid")}
+                  {t("delete")}
                 </Button>
               </div>
-            )}
-          </section>
 
-          {/* Notities (Admin Only) */}
-          <section>
-            <FormHeader title={t("internal_notes")} />
-            <textarea
-              className="w-full p-3 border rounded-md min-h-[100px]"
-              value={formData.notes}
-              placeholder={t("internal_notes_placeholder")}
-              onChange={(e) =>
-                setFormData({ ...formData, notes: e.target.value })
-              }
-            />
-          </section>
+              <section>
+                <FormHeader title={t("group_memberships")} />
+                <GroupMembershipOverview
+                  groupMemberships={groupMemberships}
+                  emptyText={t("no_group_memberships")}
+                  linkToGroup
+                />
+              </section>
 
-          <div className="flex flex-col sm:flex-row gap-4">
-            <Button
-              onClick={() => handleSaveMember(memberId, formData, setSaving)}
-              disabled={saving}
-              className="flex-1"
-            >
-              {saving ? t("saving") : t("save")}
-            </Button>
-
-            <Button
-              type="button"
-              variant="secondary"
-              onClick={async () => {
-                if (
-                  !(await confirm(t("are_you_sure_delete_member"), {
-                    title: t("delete"),
-                    confirmLabel: t("delete"),
-                  }))
-                ) {
-                  return;
-                }
-                handleDeleteMember(memberId, setLoading, () =>
-                  navigate("/admin/members"),
-                );
-              }}
-              className="bg-red-600 hover:bg-red-700 text-white border-transparent"
-            >
-              {t("delete")}
-            </Button>
-          </div>
-
-          <section>
-            <FormHeader title={t("group_memberships")} />
-            <GroupMembershipOverview
-              groupMemberships={groupMemberships}
-              emptyText={t("no_group_memberships")}
-              linkToGroup
-            />
-          </section>
-
-          <section>
-            <FormHeader title={t("study_enrollments")} />
-            <BorderedTile>
-              <DataTableTile
-                data={enrollments}
-                columns={enrollmentColumns}
-                emptyText={t("no_enrollments_found")}
-              />
-              <div className="flex flex-col sm:flex-row items-end gap-4 w-full">
-                <div className="flex-1 w-full">
-                  <Select
-                    label={t("add_study_enrollment")}
-                    onChange={(e) => {
-                      if (e.target.value) {
-                        setSelectedStudyId(parseInt(e.target.value, 10));
-                      } else {
-                        setSelectedStudyId("");
-                      }
-                    }}
-                    defaultValue=""
-                    options={[
-                      { value: "", label: `${t("select_a_study")}...` },
-                      ...availableStudies.map((study) => ({
-                        value: study.id!.toString(),
-                        label: study.title,
-                      })),
-                    ]}
+              <section>
+                <FormHeader title={t("study_enrollments")} />
+                <BorderedTile>
+                  <DataTableTile
+                    data={enrollments}
+                    columns={enrollmentColumns}
+                    emptyText={t("no_enrollments_found")}
                   />
-                </div>
+                  <div className="flex flex-col sm:flex-row items-end gap-4 w-full">
+                    <div className="flex-1 w-full">
+                      <Select
+                        label={t("add_study_enrollment")}
+                        onChange={(e) => {
+                          if (e.target.value) {
+                            setSelectedStudyId(parseInt(e.target.value, 10));
+                          } else {
+                            setSelectedStudyId("");
+                          }
+                        }}
+                        defaultValue=""
+                        options={[
+                          { value: "", label: `${t("select_a_study")}...` },
+                          ...availableStudies.map((study) => ({
+                            value: study.id!.toString(),
+                            label: study.title,
+                          })),
+                        ]}
+                      />
+                    </div>
 
-                <Button
-                  variant="primary"
-                  onClick={() =>
-                    handleAddEnrollment(
-                      memberId,
-                      selectedStudyId,
-                      setLoading,
-                      setEnrollments,
-                    )
-                  }
-                  disabled={!selectedStudyId || loading}
-                  className="h-[46px] whitespace-nowrap"
-                  type="button"
-                >
-                  {t("add")}
-                </Button>
-              </div>
-            </BorderedTile>
-          </section>
-        </Form>
+                    <Button
+                      variant="primary"
+                      onClick={() =>
+                        handleAddEnrollment(
+                          memberId,
+                          selectedStudyId,
+                          setLoading,
+                          setEnrollments,
+                        )
+                      }
+                      disabled={!selectedStudyId || loading}
+                      className="h-[46px] whitespace-nowrap"
+                      type="button"
+                    >
+                      {t("add")}
+                    </Button>
+                  </div>
+                </BorderedTile>
+              </section>
+            </Form>
+          ) : (
+            memberId && (
+              <MemberConnectionsPanel
+                member={{
+                  id: memberId,
+                  name: `${formData.firstName} ${formData.lastName}`.trim(),
+                  email,
+                }}
+                connectors={eligibleConnectors}
+              />
+            )
+          )}
+        </div>
       </div>
       {confirmModal}
     </>

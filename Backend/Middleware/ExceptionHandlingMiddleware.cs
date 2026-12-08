@@ -68,6 +68,10 @@ public class ExceptionHandlingMiddleware
                 {
                     "IX_Members_Email" => "An account with this email address already exists.",
                     "IX_Members_StudentNumber" => "An account with this student number already exists.",
+                    "IX_Connectors_Name" => "A connector with this name already exists.",
+                    "IX_GroupConnectorConnections_ConnectorId_ExternalIdentifier" => "This external group identifier is already linked to another group for this connector.",
+                    "IX_MemberConnectorConnections_MemberId_ConnectorId" => "This member already has a connection for this connector.",
+                    "IX_MemberConnectorConnections_ConnectorId_ExternalIdentifier" => "This external identifier is already in use by another member for this connector.",
                     _ => "A record with the same value already exists."
                 };
                 break;

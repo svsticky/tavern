@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import toast from "react-hot-toast";
 import { deleteMembersById, getMembersByIdMailinglists } from "~/api";
 import type { MemberMailinglistDto, MemberResponseDto } from "~/api/types.gen";
+import AccountConnectorOverridesSection from "~/components/Connectors/AccountConnectorOverridesSection";
 import Tile from "~/components/Tiles/Tile";
 import Button from "~/components/UI/Button";
 import Checkbox from "~/components/UI/Checkbox";
@@ -251,6 +252,13 @@ export default function ChangeAccountForm({
         <p className="text-sm text-gray-500 italic">
           {t("mailinglists_unavailable")}
         </p>
+      )}
+
+      {member.id && (
+        <AccountConnectorOverridesSection
+          memberId={member.id}
+          primaryEmail={member.email}
+        />
       )}
 
       <FormSection columns={2}>

@@ -1,7 +1,7 @@
-import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import CreateGroupOverlay from "~/components/Group/CreateGroupOverlay/CreateGroupOverlay";
+import { fireEvent, renderWithProviders as render, screen } from "~/testUtils";
 
 const { handleCreateGroupSubmit, handleFileChange, resetCreateGroupForm } =
   vi.hoisted(() => ({

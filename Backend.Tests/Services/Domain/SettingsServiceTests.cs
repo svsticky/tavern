@@ -2,7 +2,9 @@ using Backend.Database;
 using Backend.Interfaces;
 using Backend.Models.Domain;
 using Backend.Services.Domain;
+using Backend.Services.OutboxWorkers;
 using Hangfire;
+using Hangfire.Common;
 using Microsoft.AspNetCore.JsonPatch;
 using Microsoft.AspNetCore.JsonPatch.Operations;
 using Microsoft.EntityFrameworkCore;
@@ -241,6 +243,11 @@ public class SettingsServiceTests : IDisposable
             // Create CommitteeCreationDate
             await _service.CreateSetting("CommitteeCreationDate", "09-15", _userId, CancellationToken.None);
             Assert.Equal("09-15", Backend.Utils.DateTime.YearUtils.CommitteeCreationDate);
+            _recurringJobManagerMock.Received(1).AddOrUpdate(
+                ConnectorOutboxWorker.CommitteeYearSyncJobId,
+                Arg.Is<Job>(j => j.Type == typeof(ConnectorOutboxWorker) && j.Method.Name == nameof(ConnectorOutboxWorker.ReconcileCommitteeGroupsAsync)),
+                "5 0 15 9 *",
+                Arg.Any<RecurringJobOptions>());
 
             // Update FinancialYearStartDate
             await _service.UpdateSetting("FinancialYearStartDate", "10-01", _userId, CancellationToken.None);
@@ -249,6 +256,11 @@ public class SettingsServiceTests : IDisposable
             // Update CommitteeCreationDate
             await _service.UpdateSetting("CommitteeCreationDate", "10-15", _userId, CancellationToken.None);
             Assert.Equal("10-15", Backend.Utils.DateTime.YearUtils.CommitteeCreationDate);
+            _recurringJobManagerMock.Received(1).AddOrUpdate(
+                ConnectorOutboxWorker.CommitteeYearSyncJobId,
+                Arg.Is<Job>(j => j.Type == typeof(ConnectorOutboxWorker) && j.Method.Name == nameof(ConnectorOutboxWorker.ReconcileCommitteeGroupsAsync)),
+                "5 0 15 10 *",
+                Arg.Any<RecurringJobOptions>());
 
             // Patch FinancialYearStartDate
             var patchFy = new JsonPatchDocument<Setting>(new List<Operation<Setting>>
@@ -265,6 +277,11 @@ public class SettingsServiceTests : IDisposable
             }, new DefaultContractResolver());
             await _service.PatchSetting("CommitteeCreationDate", patchCc, _userId, CancellationToken.None);
             Assert.Equal("11-15", Backend.Utils.DateTime.YearUtils.CommitteeCreationDate);
+            _recurringJobManagerMock.Received(1).AddOrUpdate(
+                ConnectorOutboxWorker.CommitteeYearSyncJobId,
+                Arg.Is<Job>(j => j.Type == typeof(ConnectorOutboxWorker) && j.Method.Name == nameof(ConnectorOutboxWorker.ReconcileCommitteeGroupsAsync)),
+                "5 0 15 11 *",
+                Arg.Any<RecurringJobOptions>());
 
             // Delete FinancialYearStartDate resets to "08-01"
             await _service.DeleteSetting("FinancialYearStartDate", _userId, CancellationToken.None);
@@ -273,6 +290,11 @@ public class SettingsServiceTests : IDisposable
             // Delete CommitteeCreationDate resets to "08-01"
             await _service.DeleteSetting("CommitteeCreationDate", _userId, CancellationToken.None);
             Assert.Equal("08-01", Backend.Utils.DateTime.YearUtils.CommitteeCreationDate);
+            _recurringJobManagerMock.Received(1).AddOrUpdate(
+                ConnectorOutboxWorker.CommitteeYearSyncJobId,
+                Arg.Is<Job>(j => j.Type == typeof(ConnectorOutboxWorker) && j.Method.Name == nameof(ConnectorOutboxWorker.ReconcileCommitteeGroupsAsync)),
+                "5 0 1 8 *",
+                Arg.Any<RecurringJobOptions>());
         }
         finally
         {

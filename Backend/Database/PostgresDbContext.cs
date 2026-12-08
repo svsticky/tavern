@@ -62,6 +62,14 @@ public class PostgresDbContext : DbContext
     public DbSet<ExternalLink> ExternalLinks { get; set; }
     /// <summary>Reference to the CuratedMailinglists relational table. </summary>
     public DbSet<CuratedMailinglist> CuratedMailinglists { get; set; }
+    /// <summary>Reference to the Connectors relational table. </summary>
+    public DbSet<Connector> Connectors { get; set; }
+    /// <summary>Reference to the GroupConnectorConnections relational table. </summary>
+    public DbSet<GroupConnectorConnection> GroupConnectorConnections { get; set; }
+    /// <summary>Reference to the MemberConnectorConnections relational table. </summary>
+    public DbSet<MemberConnectorConnection> MemberConnectorConnections { get; set; }
+    /// <summary>Reference to the ConnectorOutboxTasks relational table. </summary>
+    public DbSet<ConnectorOutboxTask> ConnectorOutboxTasks { get; set; }
 
     /// <summary>
     /// Creates information how to set up the object-database mapping, from C# to SQL, on the postgresql database.
@@ -149,6 +157,69 @@ public class PostgresDbContext : DbContext
             entity.HasIndex(m => m.StudentNumber)
                 .IsUnique()
                 .HasFilter("\"IsDeleted\" = false");
+        });
+
+        modelBuilder.Entity<Connector>(entity =>
+        {
+            entity.HasIndex(c => c.Name)
+                .IsUnique();
+
+            entity.Property(c => c.ConfigurationJson)
+                .HasColumnType("jsonb");
+        });
+
+        modelBuilder.Entity<GroupConnectorConnection>(entity =>
+        {
+            entity.HasOne(gc => gc.Group)
+                .WithMany(g => g.ConnectorConnections)
+                .HasForeignKey(gc => gc.GroupId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasOne(gc => gc.Connector)
+                .WithMany(c => c.GroupConnections)
+                .HasForeignKey(gc => gc.ConnectorId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasIndex(gc => gc.GroupId);
+
+            entity.HasIndex(gc => new { gc.ConnectorId, gc.ExternalIdentifier })
+                .IsUnique();
+
+            entity.Property(gc => gc.MetadataJson)
+                .HasColumnType("jsonb");
+        });
+
+        modelBuilder.Entity<MemberConnectorConnection>(entity =>
+        {
+            entity.HasOne(mc => mc.Member)
+                .WithMany(m => m.ConnectorConnections)
+                .HasForeignKey(mc => mc.MemberId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasOne(mc => mc.Connector)
+                .WithMany(c => c.MemberConnections)
+                .HasForeignKey(mc => mc.ConnectorId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasIndex(mc => new { mc.MemberId, mc.ConnectorId })
+                .IsUnique();
+
+            entity.HasIndex(mc => new { mc.ConnectorId, mc.ExternalIdentifier })
+                .IsUnique()
+                .HasFilter("\"ExternalIdentifier\" IS NOT NULL");
+
+            entity.Property(mc => mc.MetadataJson)
+                .HasColumnType("jsonb");
+        });
+
+        modelBuilder.Entity<ConnectorOutboxTask>(entity =>
+        {
+            entity.HasOne(t => t.Connector)
+                .WithMany(c => c.OutboxTasks)
+                .HasForeignKey(t => t.ConnectorId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasIndex(t => new { t.ConnectorId, t.NextAttemptAt });
         });
 
         modelBuilder.Entity<Activity>(entity =>

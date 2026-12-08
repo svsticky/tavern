@@ -5,6 +5,7 @@ using Backend.Interfaces;
 using Backend.Services;
 using Backend.Services.AccountingToolServices;
 using Backend.Services.AuthServices;
+using Backend.Services.ConnectorServices;
 using Backend.Services.Domain;
 using Backend.Services.FileCompressServices;
 using Backend.Services.MailServices;
@@ -259,6 +260,10 @@ internal static class ServiceExtensions
             };
         });
 
+        // Connector Providers
+        services.AddSingleton<IConnectorProvider, GoogleWorkspaceConnectorProvider>();
+        services.AddSingleton<IConnectorProviderRegistry, ConnectorProviderRegistry>();
+
         return services;
     }
 
@@ -286,9 +291,11 @@ internal static class ServiceExtensions
         services.AddScoped<IRegistrationDocumentService, RegistrationDocumentService>();
         services.AddScoped<IRegisterSlideService, RegisterSlideService>();
         services.AddScoped<IExternalLinkService, ExternalLinkService>();
+        services.AddScoped<IConnectorService, ConnectorService>();
 
         services.AddScoped<INameChangedListener>(sp => sp.GetRequiredService<AbstractMailSubscriptionService>());
         services.AddScoped<IMailChangedListener>(sp => sp.GetRequiredService<AbstractMailSubscriptionService>());
+        services.AddScoped<IMailChangedListener, ConnectorMailChangedListener>();
 
         return services;
     }
@@ -302,6 +309,8 @@ internal static class ServiceExtensions
         services.AddHostedService<YearSettingsRefreshWorker>();
         services.AddSingleton<MailSubscriptionOutboxWorker>();
         services.AddHostedService(sp => sp.GetRequiredService<MailSubscriptionOutboxWorker>());
+        services.AddSingleton<ConnectorOutboxWorker>();
+        services.AddHostedService(sp => sp.GetRequiredService<ConnectorOutboxWorker>());
 
         services.AddScoped<IFileCompressService, FileCompressService>();
         services.AddScoped<IPaymentValidationService, PaymentValidationService>();
@@ -336,6 +345,14 @@ internal static class ServiceExtensions
             "annual-study-status-update",
             service => service.SendStudyStatusUpdateMails(),
             BuildYearlyMailCronExpression(db),
+            recurringJobOptions
+        );
+
+        recurringJobManager.RemoveIfExists(ConnectorOutboxWorker.LegacyCommitteeYearSyncJobId);
+        recurringJobManager.AddOrUpdate<ConnectorOutboxWorker>(
+            ConnectorOutboxWorker.CommitteeYearSyncJobId,
+            worker => worker.ReconcileCommitteeGroupsAsync(),
+            ConnectorOutboxWorker.BuildCommitteeYearSyncCronExpression(db.Settings.Find("CommitteeCreationDate")?.Value),
             recurringJobOptions
         );
 

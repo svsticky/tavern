@@ -1,5 +1,6 @@
 using Backend.Controllers.DTOs;
 using Backend.Models.Domain;
+using Backend.Utils;
 
 namespace Backend.QueryExtensions;
 
@@ -20,15 +21,18 @@ public static class MemberQueryExtensions
     {
         var now = DateTimeOffset.UtcNow;
 
-        if (!string.IsNullOrEmpty(dto.Search))
+        // Every search term has to match one of the fields, in any order ("jansen jan", "jan 0612").
+        foreach (var term in SearchUtils.Tokenize(dto.Search))
         {
-            var search = dto.Search.Trim().ToLower();
+            var phone = SearchUtils.NormalizePhoneNumber(term);
 
             query = query.Where(m =>
-                (m.FirstName + " " + m.LastName).ToLower().Contains(search) ||
-                m.Email.ToLower().Contains(search) ||
-                m.StudentNumber.Contains(search) ||
-                m.PhoneNumber.Contains(search)
+                m.FirstName.ToLower().Contains(term) ||
+                m.LastName.ToLower().Contains(term) ||
+                m.Email.ToLower().Contains(term) ||
+                m.StudentNumber.ToLower().Contains(term) ||
+                m.PhoneNumber.Contains(term) ||
+                (phone != null && (m.PhoneNumber.StartsWith("+31") ? "0" + m.PhoneNumber.Substring(3) : m.PhoneNumber).Contains(phone))
             );
         }
 
@@ -75,6 +79,35 @@ public static class MemberQueryExtensions
         }
 
         return query;
+    }
+
+    /// <summary>
+    /// Orders members so the best search matches come first: an exact full name, then a full name or last name
+    /// that starts with the query, then a first or last name that starts with the first search term, then the rest.
+    /// Within each group, and when there is no search query, members are ordered by last name and first name.
+    /// </summary>
+    /// <param name="query">The queryable collection of Member entities to order.</param>
+    /// <param name="dto">The data transfer object containing the search query.</param>
+    /// <returns>The ordered queryable collection of Member entities.</returns>
+    public static IOrderedQueryable<Member> OrderBySearchRelevance(
+        this IQueryable<Member> query,
+        GetMembersDto dto)
+    {
+        var terms = SearchUtils.Tokenize(dto.Search);
+        if (terms.Count == 0)
+            return query.OrderBy(m => m.LastName).ThenBy(m => m.FirstName);
+
+        var search = string.Join(' ', terms);
+        var first = terms[0];
+
+        return query
+            .OrderBy(m =>
+                (m.FirstName + " " + m.LastName).ToLower() == search ? 0
+                : (m.FirstName + " " + m.LastName).ToLower().StartsWith(search) || m.LastName.ToLower().StartsWith(search) ? 1
+                : m.FirstName.ToLower().StartsWith(first) || m.LastName.ToLower().StartsWith(first) ? 2
+                : 3)
+            .ThenBy(m => m.LastName)
+            .ThenBy(m => m.FirstName);
     }
 
     /// <summary>

@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import Markdown from "~/components/UI/Markdown";
+import Markdown, { markdownClassName } from "~/components/UI/Markdown";
 
 describe("Markdown", () => {
   it("renders basic markdown as HTML", () => {
@@ -29,8 +29,10 @@ describe("Markdown", () => {
     expect(screen.getByText("1")).toBeInTheDocument();
   });
 
-  it("applies custom list styling", () => {
+  it("styles the content with the shared markdown classes", () => {
     render(<Markdown>{"- one\n- two"}</Markdown>);
-    expect(screen.getByRole("list")).toHaveClass("list-disc");
+    const wrapper = screen.getByRole("list").parentElement;
+    expect(wrapper?.className).toBe(markdownClassName);
+    expect(wrapper).toHaveClass("[&_ul]:list-disc");
   });
 });

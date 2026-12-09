@@ -688,7 +688,6 @@
   "statistics_activities_count_one": "{{count}} activiteit",
   "statistics_activities_count_other": "{{count}} activiteiten",
   "statistics_activities_range": "{{from}} tot en met {{to}} activiteiten",
-<<<<<<< Updated upstream
   "enrollment_error_no_paid_membership": "Aanmelden voor activiteiten kan alleen met een betaald lidmaatschap.",
   "enrollment_error_member_suspended": "Dit account is geschorst en kan zich niet aanmelden voor activiteiten.",
   "enrollment_error_already_enrolled": "Er is al een aanmelding voor deze activiteit (mogelijk op de wachtlijst).",
@@ -703,10 +702,13 @@
   "enrollment_error_unenrollment_deadline_passed": "De afmelddeadline van deze activiteit is verstreken.",
   "enrollment_error_activity_not_found": "Deze activiteit bestaat niet (meer).",
   "enrollment_error_enrollment_not_found": "Deze aanmelding bestaat niet (meer).",
-  "enrollment_error_member_not_found": "Dit lid kon niet worden gevonden."
-=======
+  "enrollment_error_member_not_found": "Dit lid kon niet worden gevonden.",
   "markdown_too_long": "De tekst mag maximaal {{maxLength}} tekens bevatten (inclusief opmaak).",
-  "enter_link_url": "Voer de URL van de link in (leeg laten om de link te verwijderen)",
+  "add_link": "Link toevoegen",
+  "edit_link": "Link bewerken",
+  "remove_link": "Link verwijderen",
+  "text_style": "Tekststijl",
+  "normal_text": "Normale tekst",
   "heading_1": "Kop 1",
   "heading_2": "Kop 2",
   "bold": "Vet",
@@ -715,6 +717,6 @@
   "ordered_list": "Genummerde lijst",
   "bullet_list": "Opsommingslijst",
   "link": "Link",
+  "wysiwyg_mode": "Opgemaakte weergave (WYSIWYG)",
   "clear_formatting": "Opmaak wissen"
->>>>>>> Stashed changes
 }

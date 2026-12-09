@@ -1,6 +1,6 @@
 using Backend.Models.Domain;
+using Backend.Utils;
 using System.ComponentModel.DataAnnotations;
-using static Backend.Utils.StringUtils;
 
 namespace Backend.Controllers.DTOs;
 
@@ -22,13 +22,13 @@ public class PostExternalLinkDTO
     /// <inheritdoc cref="ExternalLink.DescriptionDutch"/>
     [StringLength(2000)]
     [Required(AllowEmptyStrings = false)]
-    public required string DescriptionDutch { get => _descriptionDutch; set => _descriptionDutch = NormalizeLineEndings(value)!; }
+    public required string DescriptionDutch { get => _descriptionDutch; set => _descriptionDutch = StringUtils.NormalizeLineEndings(value)!; }
     private string _descriptionDutch = string.Empty;
 
     /// <inheritdoc cref="ExternalLink.DescriptionEnglish"/>
     [StringLength(2000)]
     [Required(AllowEmptyStrings = false)]
-    public required string DescriptionEnglish { get => _descriptionEnglish; set => _descriptionEnglish = NormalizeLineEndings(value)!; }
+    public required string DescriptionEnglish { get => _descriptionEnglish; set => _descriptionEnglish = StringUtils.NormalizeLineEndings(value)!; }
     private string _descriptionEnglish = string.Empty;
 
     /// <inheritdoc cref="ExternalLink.Url"/>
@@ -58,13 +58,13 @@ public class ExternalLinkUpdateDTO
     /// <inheritdoc cref="ExternalLink.DescriptionDutch"/>
     [StringLength(2000)]
     [Required(AllowEmptyStrings = false)]
-    public required string DescriptionDutch { get => _descriptionDutch; set => _descriptionDutch = NormalizeLineEndings(value)!; }
+    public required string DescriptionDutch { get => _descriptionDutch; set => _descriptionDutch = StringUtils.NormalizeLineEndings(value)!; }
     private string _descriptionDutch = string.Empty;
 
     /// <inheritdoc cref="ExternalLink.DescriptionEnglish"/>
     [StringLength(2000)]
     [Required(AllowEmptyStrings = false)]
-    public required string DescriptionEnglish { get => _descriptionEnglish; set => _descriptionEnglish = NormalizeLineEndings(value)!; }
+    public required string DescriptionEnglish { get => _descriptionEnglish; set => _descriptionEnglish = StringUtils.NormalizeLineEndings(value)!; }
     private string _descriptionEnglish = string.Empty;
 
     /// <inheritdoc cref="ExternalLink.Url"/>

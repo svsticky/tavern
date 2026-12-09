@@ -20,7 +20,6 @@ import { FormHeader } from "../../../UI/Form/FormHeader";
 import { FormSection } from "../../../UI/Form/FormSection";
 import Input from "../../../UI/Input";
 import Select from "../../../UI/Select";
-import TextArea from "../../../UI/TextArea";
 import EditQuestionTile from "../EditQuestionTile";
 import {
   addQuestion,
@@ -139,18 +138,18 @@ export default function EditActivityForm({
               defaultValue={activity?.location}
               required
             />
-            <TextArea
+            <MarkdownEditor
+              variant="inline"
               label={t("short_dutch_description")}
-              rows={3}
               maxLength={250}
               name="ShortDutchDescription"
               defaultValue={activity?.shortDutchDescription ?? ""}
               placeholder={t("short_description_char_limit")}
               required
             />
-            <TextArea
+            <MarkdownEditor
+              variant="inline"
               label={t("short_english_description")}
-              rows={3}
               maxLength={250}
               name="ShortEnglishDescription"
               defaultValue={activity?.shortEnglishDescription ?? ""}

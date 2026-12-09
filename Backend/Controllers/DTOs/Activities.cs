@@ -1,6 +1,6 @@
 using Backend.Models;
 using Backend.Models.Domain;
-using static Backend.Utils.StringUtils;
+using Backend.Utils;
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 using System.Linq.Expressions;
@@ -31,24 +31,24 @@ public abstract class BaseActivityDTO<TQuestion>
 
     /// <inheritdoc cref="Activity.DutchDescription"/>
     [StringLength(2000)]
-    public string? DutchDescription { get => _dutchDescription; set => _dutchDescription = NormalizeLineEndings(value); }
+    public string? DutchDescription { get => _dutchDescription; set => _dutchDescription = StringUtils.NormalizeLineEndings(value); }
     private string? _dutchDescription;
 
     /// <inheritdoc cref="Activity.EnglishDescription"/>
     [StringLength(2000)]
-    public string? EnglishDescription { get => _englishDescription; set => _englishDescription = NormalizeLineEndings(value); }
+    public string? EnglishDescription { get => _englishDescription; set => _englishDescription = StringUtils.NormalizeLineEndings(value); }
     private string? _englishDescription;
 
     /// <inheritdoc cref="Activity.ShortDutchDescription"/>
     [StringLength(250)]
     [Required(AllowEmptyStrings = false)]
-    public string ShortDutchDescription { get => _shortDutchDescription; set => _shortDutchDescription = NormalizeLineEndings(value) ?? string.Empty; }
+    public string ShortDutchDescription { get => _shortDutchDescription; set => _shortDutchDescription = StringUtils.NormalizeLineEndings(value) ?? string.Empty; }
     private string _shortDutchDescription = string.Empty;
 
     /// <inheritdoc cref="Activity.ShortEnglishDescription"/>
     [StringLength(250)]
     [Required(AllowEmptyStrings = false)]
-    public string ShortEnglishDescription { get => _shortEnglishDescription; set => _shortEnglishDescription = NormalizeLineEndings(value) ?? string.Empty; }
+    public string ShortEnglishDescription { get => _shortEnglishDescription; set => _shortEnglishDescription = StringUtils.NormalizeLineEndings(value) ?? string.Empty; }
     private string _shortEnglishDescription = string.Empty;
 
     /// <inheritdoc cref="Activity.DateTimeStart"/>

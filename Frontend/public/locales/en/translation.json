@@ -688,7 +688,6 @@
   "statistics_activities_count_one": "{{count}} activity",
   "statistics_activities_count_other": "{{count}} activities",
   "statistics_activities_range": "{{from}} to {{to}} activities",
-<<<<<<< Updated upstream
   "enrollment_error_no_paid_membership": "You can only enroll in activities with a paid membership.",
   "enrollment_error_member_suspended": "This account is suspended and cannot enroll in activities.",
   "enrollment_error_already_enrolled": "There already is an enrollment for this activity (possibly on the waiting list).",
@@ -703,10 +702,13 @@
   "enrollment_error_unenrollment_deadline_passed": "The unenrollment deadline of this activity has passed.",
   "enrollment_error_activity_not_found": "This activity no longer exists.",
   "enrollment_error_enrollment_not_found": "This enrollment no longer exists.",
-  "enrollment_error_member_not_found": "This member could not be found."
-=======
+  "enrollment_error_member_not_found": "This member could not be found.",
   "markdown_too_long": "The text may contain at most {{maxLength}} characters (including formatting).",
-  "enter_link_url": "Enter the link URL (leave empty to remove the link)",
+  "add_link": "Add link",
+  "edit_link": "Edit link",
+  "remove_link": "Remove link",
+  "text_style": "Text style",
+  "normal_text": "Normal text",
   "heading_1": "Heading 1",
   "heading_2": "Heading 2",
   "bold": "Bold",
@@ -715,6 +717,6 @@
   "ordered_list": "Numbered list",
   "bullet_list": "Bulleted list",
   "link": "Link",
+  "wysiwyg_mode": "Formatted view (WYSIWYG)",
   "clear_formatting": "Clear formatting"
->>>>>>> Stashed changes
 }

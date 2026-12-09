@@ -1,78 +1,94 @@
-import type { Editor } from "@tiptap/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { Editor } from "@tiptap/react";
+import StarterKit from "@tiptap/starter-kit";
+import { afterEach, describe, expect, it } from "vitest";
 import {
-  getEditorMarkdown,
-  handleSetLink,
+  applyLink,
+  getLinkSelection,
+  normalizeUrl,
+  removeLink,
 } from "~/components/UI/MarkdownEditor/MarkdownEditor.handlers";
 
-function mockEditor(href?: string) {
-  const chain = {
-    focus: vi.fn().mockReturnThis(),
-    extendMarkRange: vi.fn().mockReturnThis(),
-    setLink: vi.fn().mockReturnThis(),
-    unsetLink: vi.fn().mockReturnThis(),
-    run: vi.fn(),
-  };
-  const editor = {
-    getAttributes: vi.fn(() => ({ href })),
-    chain: vi.fn(() => chain),
-  } as unknown as Editor;
-  return { editor, chain };
-}
+let editor: Editor;
 
-describe("getEditorMarkdown", () => {
-  it("returns an empty string for an empty editor", () => {
-    const editor = {
-      isEmpty: true,
-      getMarkdown: () => "\n",
-    } as unknown as Editor;
-    expect(getEditorMarkdown(editor)).toBe("");
+const create = (content: string) => {
+  editor = new Editor({
+    extensions: [StarterKit.configure({ link: { openOnClick: false } })],
+    content,
+  });
+  return editor;
+};
+
+afterEach(() => editor?.destroy());
+
+describe("getLinkSelection", () => {
+  it("returns the selected text without a link", () => {
+    create("<p>hallo wereld</p>");
+    editor.commands.setTextSelection({ from: 7, to: 13 });
+    expect(getLinkSelection(editor)).toEqual({
+      from: 7,
+      to: 13,
+      text: "wereld",
+      href: "",
+    });
   });
 
-  it("returns the markdown of a filled editor", () => {
-    const editor = {
-      isEmpty: false,
-      getMarkdown: () => "**hi**",
-    } as unknown as Editor;
-    expect(getEditorMarkdown(editor)).toBe("**hi**");
+  it("returns the whole link when the cursor is in it", () => {
+    create('<p>ga naar <a href="https://example.com">de site</a> nu</p>');
+    editor.commands.setTextSelection(12);
+    expect(getLinkSelection(editor)).toEqual({
+      from: 9,
+      to: 16,
+      text: "de site",
+      href: "https://example.com",
+    });
   });
 });
 
-describe("handleSetLink", () => {
-  afterEach(() => vi.restoreAllMocks());
+describe("normalizeUrl", () => {
+  it.each([
+    ["example.com", "https://example.com"],
+    ["  https://example.com ", "https://example.com"],
+    ["http://example.com", "http://example.com"],
+    ["mailto:bestuur@example.com", "mailto:bestuur@example.com"],
+    ["/activities/1", "/activities/1"],
+    ["#top", "#top"],
+  ])("turns %s into %s", (url, expected) => {
+    expect(normalizeUrl(url)).toBe(expected);
+  });
+});
 
-  it("does nothing without an editor", () => {
-    const prompt = vi.spyOn(window, "prompt");
-    handleSetLink(null);
-    expect(prompt).not.toHaveBeenCalled();
+describe("applyLink", () => {
+  it("keeps the formatting when only the URL is set", () => {
+    create("<p><strong>vet</strong></p>");
+    editor.commands.setTextSelection({ from: 1, to: 4 });
+    applyLink(editor, getLinkSelection(editor), "vet", "example.com");
+    expect(editor.getHTML()).toContain('href="https://example.com"');
+    expect(editor.getHTML()).toContain("<strong>vet</strong>");
   });
 
-  it("does nothing when the prompt is cancelled", () => {
-    vi.spyOn(window, "prompt").mockReturnValue(null);
-    const { editor } = mockEditor();
-    handleSetLink(editor);
-    expect(editor.chain).not.toHaveBeenCalled();
+  it("replaces the selection when the text changes", () => {
+    create("<p>hallo wereld</p>");
+    editor.commands.setTextSelection({ from: 7, to: 13 });
+    applyLink(editor, getLinkSelection(editor), "Tavern", "https://x.nl");
+    expect(editor.getText()).toBe("hallo Tavern");
+    expect(editor.getHTML()).toContain('<a target="_blank"');
+    expect(editor.getHTML()).toContain(">Tavern</a>");
   });
 
-  it("prefills the prompt with the existing link and applies the trimmed url", () => {
-    const prompt = vi
-      .spyOn(window, "prompt")
-      .mockReturnValue("  https://new.example  ");
-    const { editor, chain } = mockEditor("https://old.example");
-    handleSetLink(editor);
-    expect(prompt).toHaveBeenCalledWith(
-      "enter_link_url",
-      "https://old.example",
-    );
-    expect(chain.setLink).toHaveBeenCalledWith({ href: "https://new.example" });
-    expect(chain.run).toHaveBeenCalled();
+  it("uses the URL as text when no text is given", () => {
+    create("<p></p>");
+    editor.commands.setTextSelection(1);
+    applyLink(editor, getLinkSelection(editor), "", "https://x.nl");
+    expect(editor.getText()).toBe("https://x.nl");
+    expect(editor.isActive("link")).toBe(true);
   });
+});
 
-  it("removes the link when the url is left empty", () => {
-    vi.spyOn(window, "prompt").mockReturnValue(" ");
-    const { editor, chain } = mockEditor("https://old.example");
-    handleSetLink(editor);
-    expect(chain.unsetLink).toHaveBeenCalled();
-    expect(chain.setLink).not.toHaveBeenCalled();
+describe("removeLink", () => {
+  it("removes the link and keeps its text", () => {
+    create('<p><a href="https://example.com">site</a></p>');
+    editor.commands.setTextSelection(2);
+    removeLink(editor, getLinkSelection(editor));
+    expect(editor.getHTML()).toBe("<p>site</p>");
   });
 });

@@ -70,7 +70,7 @@ export default function AnnouncementTile({
       </div>
 
       {/* Announcement content */}
-      <div className="prose prose-sm max-w-none mb-4">
+      <div className="mb-4">
         <Markdown>{content}</Markdown>
       </div>
 

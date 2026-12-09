@@ -299,16 +299,16 @@ export const handleActivitySubmit = async ({
             path: "/EnglishDescription",
             value: fd.get("EnglishDescription") as string,
           },
-          {
-            op: "replace",
-            path: "/ShortDutchDescription",
-            value: (fd.get("ShortDutchDescription") as string)?.trim() || "",
-          },
-          {
-            op: "replace",
-            path: "/ShortEnglishDescription",
-            value: (fd.get("ShortEnglishDescription") as string)?.trim() || "",
-          },
+          // {
+          //   op: "replace",
+          //   path: "/ShortDutchDescription",
+          //   value: (fd.get("ShortDutchDescription") as string)?.trim() || "",
+          // },
+          // {
+          //   op: "replace",
+          //   path: "/ShortEnglishDescription",
+          //   value: (fd.get("ShortEnglishDescription") as string)?.trim() || "",
+          // },
           {
             op: "replace",
             path: "/Price",

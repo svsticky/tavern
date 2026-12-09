@@ -3,6 +3,7 @@ import { CircleCheck, Download } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import KoalaMark from "~/components/KoalaMark";
+import BorderedTile from "~/components/Tiles/BorderedTile";
 import Button from "~/components/UI/Button";
 import { isRunningAsApp } from "~/util/app-mode";
 
@@ -95,14 +96,16 @@ export default function InstallApp() {
 
   return (
     <main className="flex min-h-screen items-center justify-center bg-(--board-primary)/5 p-4">
-      <div className="flex w-full max-w-md flex-col items-center gap-5 rounded-2xl bg-white p-8 text-center shadow-sm">
-        <svg viewBox="0 0 1024 1024" className="h-24 w-24" aria-hidden="true">
-          <KoalaMark />
-        </svg>
-        <h1 className="text-2xl font-bold">{t("install_app_title")}</h1>
-        <p className="text-gray-600">{t("install_app_description")}</p>
-        {renderContent()}
-      </div>
+      <BorderedTile className="w-full max-w-md bg-white">
+        <div className="flex flex-col items-center gap-5 p-4 text-center">
+          <svg viewBox="0 0 1024 1024" className="h-24 w-24" aria-hidden="true">
+            <KoalaMark />
+          </svg>
+          <h1 className="text-2xl font-bold">{t("install_app_title")}</h1>
+          <p className="text-gray-600">{t("install_app_description")}</p>
+          {renderContent()}
+        </div>
+      </BorderedTile>
     </main>
   );
 }

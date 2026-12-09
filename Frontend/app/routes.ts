@@ -83,6 +83,7 @@ export default [
     route("logout", "routes/auth/logout.tsx"),
   ]),
   route("register", "routes/register.tsx"),
+  route("app", "routes/install-app.tsx"),
 
   route("favicon.svg", "routes/app-assets/favicon.ts"),
   route("app-icon.svg", "routes/app-assets/app-icon.ts", { id: "app-icon" }),

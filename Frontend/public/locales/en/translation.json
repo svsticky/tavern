@@ -710,5 +710,12 @@
   "error_boundary_description": "An unexpected error occurred.",
   "error_boundary_error": "Error",
   "repeat_email": "Repeat email",
-  "emails_do_not_match": "Email addresses do not match"
+  "emails_do_not_match": "Email addresses do not match",
+  "app": "App",
+  "install_app_title": "Install Koala",
+  "install_app_description": "Put Koala on your phone or computer as an app, so it's always close at hand.",
+  "install_app_button": "Install the app",
+  "install_app_installed": "Koala is installed! You'll find it among your other apps.",
+  "install_app_running": "You're already using Koala as an app.",
+  "install_app_open": "Open Koala"
 }

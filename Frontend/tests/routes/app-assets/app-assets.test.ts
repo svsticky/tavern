@@ -64,17 +64,42 @@ describe("app asset routes", () => {
     expect(maskable).toContain("scale(0.62)");
   });
 
+  it("describes the app in the visitor's language", async () => {
+    const description = async (acceptLanguage?: string) => {
+      const headers = acceptLanguage
+        ? { "Accept-Language": acceptLanguage }
+        : undefined;
+      const response = await manifestLoader({
+        request: new Request("http://localhost/manifest.webmanifest", {
+          headers,
+        }),
+      });
+      expect(response.headers.get("Vary")).toBe("Accept-Language");
+      const manifest = await response.json();
+      return [manifest.lang, manifest.description];
+    };
+
+    const [nlLang, nl] = await description("nl-NL,nl;q=0.9,en;q=0.8");
+    const [enLang, en] = await description("en-US");
+    const [defaultLang] = await description();
+
+    expect([nlLang, enLang, defaultLang]).toEqual(["nl", "en", "en"]);
+    expect(nl).not.toBe(en);
+  });
+
   it("serves a manifest that makes the app installable in the board color", async () => {
-    const response = await manifestLoader();
+    const response = await manifestLoader(request("/manifest.webmanifest"));
 
     expect(response.headers.get("Content-Type")).toBe(
       "application/manifest+json",
     );
     const manifest = await response.json();
     expect(manifest).toMatchObject({
+      id: "/",
       name: "Koala",
       start_url: "/",
       display: "standalone",
+      orientation: "portrait",
       theme_color: "#123456",
     });
     expect(manifest.icons.map((i: { src: string }) => i.src)).toEqual([

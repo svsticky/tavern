@@ -710,5 +710,12 @@
   "error_boundary_description": "Er is een onverwachte fout opgetreden.",
   "error_boundary_error": "Fout",
   "repeat_email": "Herhaal e-mail",
-  "emails_do_not_match": "E-mailadressen komen niet overeen"
+  "emails_do_not_match": "E-mailadressen komen niet overeen",
+  "app": "App",
+  "install_app_title": "Installeer Koala",
+  "install_app_description": "Zet Koala als app op je telefoon of computer, zodat je hem altijd snel bij de hand hebt.",
+  "install_app_button": "Installeer de app",
+  "install_app_installed": "Koala is geïnstalleerd! Je vindt de app nu tussen je andere apps.",
+  "install_app_running": "Je gebruikt Koala al als app.",
+  "install_app_open": "Open Koala"
 }

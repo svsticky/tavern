@@ -4,9 +4,9 @@ import {
   LayoutDashboard,
   SquareArrowOutUpRight,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Outlet } from "react-router";
+import { Outlet, useLocation } from "react-router";
 import { getMembersByIdProfilePicture } from "~/api";
 import NavBar from "~/components/Menu/NavBar/NavBar";
 import { useAuth } from "~/context/AuthContext";
@@ -49,6 +49,18 @@ export default function NavBarLayout() {
   }, [authService]);
 
   const isBoard = isBoardOrCandidateBoard(tokenParsed);
+
+  // From md up the page scrolls inside <main>, so the scrollbar starts below the
+  // menu bar. React Router only resets the window's scroll position, so a new
+  // page is scrolled back to the top here.
+  const mainRef = useRef<HTMLElement>(null);
+  const { pathname } = useLocation();
+  const scrolledPathname = useRef(pathname);
+  useEffect(() => {
+    if (scrolledPathname.current === pathname) return;
+    scrolledPathname.current = pathname;
+    mainRef.current?.scrollTo?.(0, 0);
+  }, [pathname]);
 
   const [imgSrc, setImgSrc] = useState<string>("/profile-picture.svg");
 
@@ -171,7 +183,7 @@ export default function NavBarLayout() {
   ];
 
   return (
-    <div className="min-w-[320px]">
+    <div className="min-w-[320px] md:flex md:h-dvh md:flex-col">
       <NavBar
         className="px-[5%] sm:px-[10%]"
         maxWidthBeforeCompact={900 + profileOptions.username.length * 17}
@@ -186,7 +198,10 @@ export default function NavBarLayout() {
           options={profileOptions.options}
         />
       </NavBar>
-      <main className="px-[5%] sm:px-[10%] py-5">
+      <main
+        ref={mainRef}
+        className="px-[5%] sm:px-[10%] py-5 md:flex-1 md:overflow-y-auto"
+      >
         <Outlet />
       </main>
     </div>

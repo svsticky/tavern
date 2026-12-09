@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { Route, Routes } from "react-router";
+import { Link, Route, Routes } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import NavBarLayout from "~/layout/navbar";
 import { createMockAuthService, renderWithProviders } from "~/testUtils";
@@ -42,6 +42,25 @@ describe("NavBarLayout", () => {
       status: 404,
       data: undefined,
     });
+  });
+
+  it("scrolls the page back to the top when going to another page", async () => {
+    renderWithProviders(
+      <Routes>
+        <Route element={<NavBarLayout />}>
+          <Route index element={<Link to="/other">Go to other</Link>} />
+          <Route path="other" element={<div>Other page</div>} />
+        </Route>
+      </Routes>,
+      { authService: createMockAuthService() },
+    );
+    const main = screen.getByRole("main");
+    main.scrollTo = vi.fn();
+
+    await userEvent.click(screen.getByRole("link", { name: "Go to other" }));
+
+    expect(await screen.findByText("Other page")).toBeInTheDocument();
+    expect(main.scrollTo).toHaveBeenCalledWith(0, 0);
   });
 
   it("renders the standard nav items and the outlet content", async () => {

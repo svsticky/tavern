@@ -5,7 +5,6 @@ import {
   deleteRegisterslidesById,
   postRegisterslides,
   postRegisterslidesByIdImage,
-  putRegisterslidesById,
   type RegisterSlideResponseDto,
 } from "~/api";
 import { appendErrorMessage } from "~/util/error.util";
@@ -32,21 +31,12 @@ export const handleSlideSubmit = async ({
     try {
       let slideId = slide?.id;
 
-      if (slide) {
-        const response = await putRegisterslidesById({
-          path: { id: slide.id },
-        });
-        if (response.error) {
-          throw response.error ?? new Error("Failed to update slide");
-        }
-      } else {
+      if (!slide) {
         if (!slideFile) {
           throw new Error("Slide image is required");
         }
         const response = await postRegisterslides({
-          body: {
-            Image: slideFile,
-          },
+          body: { Image: slideFile },
         });
         if (response.error || !response.data) {
           throw response.error ?? new Error("Failed to create slide");

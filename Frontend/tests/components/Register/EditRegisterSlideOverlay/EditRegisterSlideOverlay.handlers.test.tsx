@@ -6,19 +6,16 @@ const {
   deleteRegisterslidesById,
   postRegisterslides,
   postRegisterslidesByIdImage,
-  putRegisterslidesById,
 } = vi.hoisted(() => ({
   deleteRegisterslidesById: vi.fn(),
   postRegisterslides: vi.fn(),
   postRegisterslidesByIdImage: vi.fn(),
-  putRegisterslidesById: vi.fn(),
 }));
 
 vi.mock("~/api", () => ({
   deleteRegisterslidesById,
   postRegisterslides,
   postRegisterslidesByIdImage,
-  putRegisterslidesById,
 }));
 
 vi.mock("react-hot-toast", () => ({
@@ -152,13 +149,9 @@ describe("EditRegisterSlideOverlay.handlers", () => {
       consoleError.mockRestore();
     });
 
-    it("falls back to a generic error when update fails without a message", async () => {
+    it("does not call the update endpoint when editing an existing slide", async () => {
       const setLoading = vi.fn();
       const onComplete = vi.fn();
-      const consoleError = vi
-        .spyOn(console, "error")
-        .mockImplementation(() => {});
-      putRegisterslidesById.mockResolvedValue({ error: true });
 
       await handleSlideSubmit({
         e: makeEvent(),
@@ -168,34 +161,14 @@ describe("EditRegisterSlideOverlay.handlers", () => {
         onComplete,
       });
 
-      await waitFor(() => expect(consoleError).toHaveBeenCalled());
-      expect(onComplete).not.toHaveBeenCalled();
-      consoleError.mockRestore();
-    });
-
-    it("updates an existing slide via putRegisterslidesById", async () => {
-      const setLoading = vi.fn();
-      const onComplete = vi.fn();
-      putRegisterslidesById.mockResolvedValue({});
-
-      await handleSlideSubmit({
-        e: makeEvent(),
-        slideFile: null,
-        slide: existingSlide,
-        setLoading,
-        onComplete,
-      });
-
-      expect(putRegisterslidesById).toHaveBeenCalledWith({
-        path: { id: existingSlide.id },
-      });
+      expect(postRegisterslides).not.toHaveBeenCalled();
+      expect(postRegisterslidesByIdImage).not.toHaveBeenCalled();
       expect(onComplete).toHaveBeenCalledTimes(1);
     });
 
     it("uploads the new image for an existing slide when a file was supplied", async () => {
       const setLoading = vi.fn();
       const onComplete = vi.fn();
-      putRegisterslidesById.mockResolvedValue({});
       postRegisterslidesByIdImage.mockResolvedValue({});
       const slideFile = new File(["img"], "slide.png", {
         type: "image/png",
@@ -216,37 +189,12 @@ describe("EditRegisterSlideOverlay.handlers", () => {
       await waitFor(() => expect(onComplete).toHaveBeenCalledTimes(1));
     });
 
-    it("does not call onComplete when update fails with an error response", async () => {
-      const setLoading = vi.fn();
-      const onComplete = vi.fn();
-      const consoleError = vi
-        .spyOn(console, "error")
-        .mockImplementation(() => {});
-      putRegisterslidesById.mockResolvedValue({
-        error: true,
-        message: "Update failed",
-      });
-
-      await handleSlideSubmit({
-        e: makeEvent(),
-        slideFile: null,
-        slide: existingSlide,
-        setLoading,
-        onComplete,
-      });
-
-      await waitFor(() => expect(setLoading).toHaveBeenCalledWith(false));
-      expect(onComplete).not.toHaveBeenCalled();
-      consoleError.mockRestore();
-    });
-
     it("does not call onComplete when the image upload fails", async () => {
       const setLoading = vi.fn();
       const onComplete = vi.fn();
       const consoleError = vi
         .spyOn(console, "error")
         .mockImplementation(() => {});
-      putRegisterslidesById.mockResolvedValue({});
       postRegisterslidesByIdImage.mockResolvedValue({
         error: "Upload failed",
       });
@@ -271,7 +219,6 @@ describe("EditRegisterSlideOverlay.handlers", () => {
       const setLoading = vi.fn();
       const onComplete = vi.fn();
       const e = makeEvent();
-      putRegisterslidesById.mockResolvedValue({});
 
       await handleSlideSubmit({
         e,

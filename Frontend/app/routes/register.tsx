@@ -56,7 +56,7 @@ export default function Register() {
         if (slidesData.length > 0) {
           slidesData.forEach((s) => {
             imagesToPreload.push(
-              `${getEnv("ApiUrl")}/registerslides/${s.id}/image`,
+              `${getEnv("ApiUrl")}/registerslides/${s.id}/image?v=${encodeURIComponent(s.imagePath ?? "")}`,
             );
           });
         } else {
@@ -124,7 +124,10 @@ export default function Register() {
 
   const slideshowImages =
     slides.length > 0
-      ? slides.map((s) => `${getEnv("ApiUrl")}/registerslides/${s.id}/image`)
+      ? slides.map(
+          (s) =>
+            `${getEnv("ApiUrl")}/registerslides/${s.id}/image?v=${encodeURIComponent(s.imagePath ?? "")}`,
+        )
       : defaultImages;
 
   return (

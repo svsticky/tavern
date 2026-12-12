@@ -22,7 +22,7 @@
       <PackageReference Include="Microsoft.Net.Http" Version="2.2.29" NoWarn="NU1701" />
       <PackageReference Include="MailKit" Version="4.16.0" />
       <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.15" />
-      <PackageReference Include="Microsoft.AspNetCore.Mvc.NewtonsoftJson" Version="10.0.15" />
+      <PackageReference Include="Microsoft.AspNetCore.Mvc.NewtonsoftJson" Version="10.0.16" />
       <PackageReference Include="Microsoft.EntityFrameworkCore" Version="10.0.15" />
       <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.15">
         <PrivateAssets>all</PrivateAssets>

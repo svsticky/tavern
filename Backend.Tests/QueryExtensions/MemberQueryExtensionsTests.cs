@@ -95,6 +95,97 @@ public class MemberQueryExtensionsTests
         Assert.Equal("Jane", result[0].FirstName);
     }
 
+    [Theory]
+    [InlineData("Jane Smith")]
+    [InlineData("smith jane")]
+    [InlineData("jan smi")]
+    [InlineData("smith 0622")]
+    public void Filter_WithSearchTermsInAnyOrder_ReturnsMatching(string search)
+    {
+        var m1 = CreateMember("John", "Doe", "john@example.com", "s1111111", "+31611111111");
+        var m2 = CreateMember("Jane", "Smith", "jane@example.com", "s2222222", "+31622222222");
+        var list = new List<Member> { m1, m2 }.AsQueryable();
+
+        var result = list.Filter(new GetMembersDto { Search = search }).ToList();
+
+        Assert.Equal("Jane", Assert.Single(result).FirstName);
+    }
+
+    [Fact]
+    public void Filter_WithSearchTermsInDifferentMembers_ReturnsNothing()
+    {
+        var m1 = CreateMember("John", "Doe", "john@example.com", "s1111111", "+31611111111");
+        var m2 = CreateMember("Jane", "Smith", "jane@example.com", "s2222222", "+31622222222");
+        var list = new List<Member> { m1, m2 }.AsQueryable();
+
+        var result = list.Filter(new GetMembersDto { Search = "john smith" }).ToList();
+
+        Assert.Empty(result);
+    }
+
+    [Theory]
+    [InlineData("06 2222 2222")]
+    [InlineData("0622222222")]
+    [InlineData("+31 6 2222")]
+    public void Filter_WithFormattedPhoneNumber_MatchesRegardlessOfFormatAndCountryCode(string search)
+    {
+        var m1 = CreateMember("John", "Doe", "john@example.com", "s1111111", "+31611111111");
+        var m2 = CreateMember("Jane", "Smith", "jane@example.com", "s2222222", "+31622222222");
+        var m3 = CreateMember("Joe", "Local", "joe@example.com", "s3333333", "0633333333");
+        var list = new List<Member> { m1, m2, m3 }.AsQueryable();
+
+        var result = list.Filter(new GetMembersDto { Search = search }).ToList();
+
+        Assert.Equal("Jane", Assert.Single(result).FirstName);
+    }
+
+    [Fact]
+    public void Filter_WithInternationalPhoneSearch_MatchesLocallyStoredNumber()
+    {
+        var m1 = CreateMember("Joe", "Local", "joe@example.com", "s3333333", "0633333333");
+        var list = new List<Member> { m1 }.AsQueryable();
+
+        var result = list.Filter(new GetMembersDto { Search = "+31 6 3333" }).ToList();
+
+        Assert.Single(result);
+    }
+
+    [Fact]
+    public void OrderBySearchRelevance_PutsBestMatchesFirst()
+    {
+        var contains = CreateMember("Anna", "Bjansen", "anna@example.com", "s1", "0611111111");
+        var lastNameStartsWith = CreateMember("Piet", "Jansen", "piet@example.com", "s2", "0622222222");
+        var exact = CreateMember("Jan", "Jansen", "jan@example.com", "s3", "0633333333");
+        var firstNameStartsWith = CreateMember("Janneke", "Aalders", "janneke@example.com", "s4", "0644444444");
+        var list = new List<Member> { contains, lastNameStartsWith, exact, firstNameStartsWith }.AsQueryable();
+
+        var dto = new GetMembersDto { Search = "jan jansen" };
+        var exactResult = list.Filter(dto).OrderBySearchRelevance(dto).Select(m => m.FirstName).ToList();
+        // Piet Jansen and Anna Bjansen also contain both terms, but the exact full name comes first.
+        Assert.Equal(["Jan", "Piet", "Anna"], exactResult);
+
+        dto = new GetMembersDto { Search = "jan" };
+        var result = list.Filter(dto).OrderBySearchRelevance(dto).Select(m => m.FirstName).ToList();
+
+        // Starts with "jan" (first or last name), ordered by last name, then the member that only contains it.
+        Assert.Equal(["Janneke", "Jan", "Piet", "Anna"], result);
+    }
+
+    [Fact]
+    public void OrderBySearchRelevance_WithoutSearch_OrdersByLastNameThenFirstName()
+    {
+        var list = new List<Member>
+        {
+            CreateMember("Zoe", "Bakker", "z@example.com", "s1", "0611111111"),
+            CreateMember("Anna", "Bakker", "a@example.com", "s2", "0622222222"),
+            CreateMember("Piet", "Aalders", "p@example.com", "s3", "0633333333"),
+        }.AsQueryable();
+
+        var result = list.OrderBySearchRelevance(new GetMembersDto()).Select(m => m.FirstName).ToList();
+
+        Assert.Equal(["Piet", "Anna", "Zoe"], result);
+    }
+
     [Fact]
     public void Filter_ByStudyId_FiltersCorrectly()
     {

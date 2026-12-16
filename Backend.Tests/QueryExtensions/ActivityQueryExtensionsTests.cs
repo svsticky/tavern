@@ -247,6 +247,68 @@ public class ActivityQueryExtensionsTests
     }
 
     [Fact]
+    public void Filter_BySearch_MatchesOrganizerName()
+    {
+        var activities = GetTestActivities();
+        activities[1].Organizer = new Group { Id = 1, Name = "NOVA-commissie", Active = true, Type = GroupType.Committee };
+
+        var dto = new GetActivitiesDTO { IncludePast = true, Search = "nova" };
+        var result = activities.AsQueryable().Filter(dto, isBoard: true, userGroupIds: new uint[] { }, isLoggedIn: true).ToList();
+
+        Assert.Equal(2u, Assert.Single(result).Id);
+    }
+
+    [Fact]
+    public void Filter_BySearch_TermsMayMatchDifferentFieldsInAnyOrder()
+    {
+        var activities = GetTestActivities();
+        activities[1].Organizer = new Group { Id = 1, Name = "NOVA-commissie", Active = true, Type = GroupType.Committee };
+        activities[1].Location = "Taverne";
+
+        var dto = new GetActivitiesDTO { IncludePast = true, Search = "taverne future nova" };
+        var result = activities.AsQueryable().Filter(dto, isBoard: true, userGroupIds: new uint[] { }, isLoggedIn: true).ToList();
+
+        Assert.Equal(2u, Assert.Single(result).Id);
+    }
+
+    [Fact]
+    public void Filter_BySearch_OrdersBestNameMatchesFirstThenByDate()
+    {
+        var now = DateTimeOffset.UtcNow;
+        Activity Make(uint id, string name, int startInDays, string? location = null) => new()
+        {
+            Id = id,
+            Name = name,
+            Location = location,
+            ShowInKoala = true,
+            ShowOnWebsite = true,
+            DateTimeStart = now.AddDays(startInDays),
+            DateTimeEnd = now.AddDays(startInDays + 1),
+            PaymentDeadline = now.AddDays(startInDays),
+        };
+        var activities = new List<Activity>
+        {
+            Make(1, "Ledenborrel", 1),          // contains "borrel"
+            Make(2, "Pubquiz", 2, "Borrelruimte"), // only the location matches
+            Make(3, "Kerst borrel", 3),         // a word starts with "borrel"
+            Make(4, "Borrel", 4),               // exact
+            Make(5, "Borrel met bestuur", 5),   // starts with "borrel"
+            Make(6, "Borrel extra", 0),         // starts with "borrel", earlier
+        };
+
+        var dto = new GetActivitiesDTO { IncludePast = true, Search = "Borrel" };
+        var result = activities.AsQueryable().Filter(dto, isBoard: true, userGroupIds: new uint[] { }, isLoggedIn: true)
+            .Select(a => a.Id).ToList();
+        Assert.Equal([4u, 6u, 5u, 3u, 1u, 2u], result);
+
+        var paged = activities.AsQueryable().Filter(dto, isBoard: true, userGroupIds: new uint[] { }, isLoggedIn: true)
+            .ApplyPaging(new GetActivitiesDTO { Search = "Borrel", Page = 1, PageSize = 10 })
+            .Select(a => a.Id).ToList();
+        // With paging the date order is newest first, but relevance still comes first.
+        Assert.Equal([4u, 5u, 6u, 3u, 1u, 2u], paged);
+    }
+
+    [Fact]
     public void ApplyPaging_NoPageOrPageSize_ReturnsAllUnpaginated()
     {
         var query = GetTestActivities().AsQueryable();

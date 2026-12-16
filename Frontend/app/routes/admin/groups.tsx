@@ -13,6 +13,7 @@ import Input from "~/components/UI/Input";
 import Modal from "~/components/UI/Modal/Modal";
 import { PageHeader } from "~/components/UI/PageHeader";
 import { appendErrorMessage } from "~/util/error.util";
+import { matchesSearch } from "~/util/search.util";
 
 /**
  * An administrative management page for viewing, filtering, and creating association groups.
@@ -67,10 +68,8 @@ export default function Groups() {
   useEffect(() => {
     if (!groups) return;
 
-    const filtered = groups.filter(
-      (g) =>
-        g.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        g.type.toLowerCase().includes(searchQuery.toLowerCase()),
+    const filtered = groups.filter((g) =>
+      matchesSearch(searchQuery, [g.name, g.type]),
     );
 
     setFilteredGroups(filtered);

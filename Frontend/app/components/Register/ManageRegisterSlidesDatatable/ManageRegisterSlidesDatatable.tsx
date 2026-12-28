@@ -142,7 +142,7 @@ export default function ManageRegisterSlidesDatatable() {
               </div>
 
               <img
-                src={`${getEnv("ApiUrl")}/registerslides/${item.id}/image`}
+                src={`${getEnv("ApiUrl")}/registerslides/${item.id}/image?v=${encodeURIComponent(item.imagePath ?? "")}`}
                 className="w-24 h-16 object-cover rounded-md border border-slate-200 flex-shrink-0"
                 alt=""
                 loading="lazy"

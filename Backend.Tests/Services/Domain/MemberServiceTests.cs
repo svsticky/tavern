@@ -37,6 +37,7 @@ public class MemberServiceTests : IDisposable
     private readonly AbstractPaymentService _paymentService;
     private readonly AuthOutboxWorker _authOutboxWorker;
     private readonly MailSubscriptionOutboxWorker _mailSubscriptionOutboxWorker;
+    private readonly ConnectorOutboxWorker _connectorOutboxWorker;
     private readonly AbstractMailSubscriptionService _mailSubscriptionService;
     private readonly IMailinglistCurationService _mailinglistCurationService;
     private readonly IMemoryCache _memoryCache;
@@ -62,6 +63,7 @@ public class MemberServiceTests : IDisposable
         _paymentService = Substitute.For<AbstractPaymentService>(null, null);
         _authOutboxWorker = Substitute.For<AuthOutboxWorker>(null, NullLogger<AuthOutboxWorker>.Instance);
         _mailSubscriptionOutboxWorker = Substitute.For<MailSubscriptionOutboxWorker>(null, NullLogger<MailSubscriptionOutboxWorker>.Instance);
+        _connectorOutboxWorker = Substitute.For<ConnectorOutboxWorker>(null, NullLogger<ConnectorOutboxWorker>.Instance);
         _mailSubscriptionService = Substitute.For<AbstractMailSubscriptionService>(_mailSubscriptionOutboxWorker);
         _mailinglistCurationService = Substitute.For<IMailinglistCurationService>();
         _memoryCache = Substitute.For<IMemoryCache>();
@@ -95,7 +97,8 @@ public class MemberServiceTests : IDisposable
             _mailinglistCurationService,
             _memoryCache,
             NullLogger<MemberService>.Instance,
-            _nameChangedListeners
+            _nameChangedListeners,
+            _connectorOutboxWorker
         );
     }
 
@@ -1982,5 +1985,35 @@ public class MemberServiceTests : IDisposable
         // Assert
         Assert.Equal(ActivationEmailStatus.Sent, status);
         await _paymentService.Received(1).TryQueueActivationEmailAsync(member.Id);
+    }
+
+    [Fact]
+    public async Task DeleteMember_RemovesMemberConnectorConnections_AndEnqueuesConnectorCleanup()
+    {
+        var member = CreateTestMember(Guid.NewGuid());
+        member.AuthSystemUserId = Guid.NewGuid();
+        var connector = new Connector { Name = "Google Workspace", Type = ConnectorType.GoogleWorkspace, Enabled = true };
+        _db.Members.Add(member);
+        _db.Connectors.Add(connector);
+        await _db.SaveChangesAsync();
+
+        _db.MemberConnectorConnections.Add(new MemberConnectorConnection
+        {
+            MemberId = member.Id,
+            ConnectorId = connector.Id,
+            ExternalIdentifier = "override@example.org"
+        });
+        await _db.SaveChangesAsync();
+
+        _paymentValidationService.MemberHasPaidAllActivities(Arg.Any<Member>()).Returns(true);
+
+        await _service.DeleteMember(member.Id, _userId, CancellationToken.None);
+
+        _db.ChangeTracker.Clear();
+        var deleted = await _db.Members.IgnoreQueryFilters().FirstOrDefaultAsync(m => m.Id == member.Id);
+        Assert.NotNull(deleted);
+        Assert.True(deleted.IsDeleted);
+        Assert.Empty(await _db.MemberConnectorConnections.Where(mc => mc.MemberId == member.Id).ToListAsync());
+        _connectorOutboxWorker.Received(1).EnqueueMemberDeletedTasks(Arg.Is<Member>(m => m.Id == member.Id), _db);
     }
 }

@@ -35,6 +35,25 @@ vi.mock("~/routes/admin/edit-member/edit-member.handlers", () => ({
   handleMarkBegunstigerFeeAsPaid,
 }));
 
+const { getConnectorsEligibleByMemberId, getConnectorsMemberConnections } =
+  vi.hoisted(() => ({
+    getConnectorsEligibleByMemberId: vi.fn(),
+    getConnectorsMemberConnections: vi.fn(),
+  }));
+
+vi.mock("~/api", () => ({
+  getConnectorsEligibleByMemberId,
+  getConnectorsMemberConnections,
+}));
+
+vi.mock("~/components/Connectors/MemberConnectionsPanel", () => ({
+  default: ({ member }: { member: { id: string } }) => (
+    <div data-testid="member-connectors-panel">
+      member-connectors-{member.id}
+    </div>
+  ),
+}));
+
 // ChangeProfilePicture makes its own ~/api call (getMembersByIdProfilePicture) - it's not part
 // of this batch, so stub it out to keep this route test focused on edit-member's own logic.
 vi.mock(
@@ -70,6 +89,8 @@ function enrollment(
 describe("EditMemberPage", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    getConnectorsEligibleByMemberId.mockResolvedValue({ data: [] });
+    getConnectorsMemberConnections.mockResolvedValue({ data: [] });
     loadMemberData.mockImplementation(
       async ({
         setFormData,
@@ -488,5 +509,36 @@ describe("EditMemberPage", () => {
     fireEvent.change(studySelect, { target: { value: "" } });
 
     expect(screen.getByRole("button", { name: "add" })).toBeDisabled();
+  });
+
+  it("hides the Connectors tab when the member has no eligible connectors or connections", async () => {
+    renderPage();
+
+    await screen.findByRole("button", { name: "save" });
+    await waitFor(() =>
+      expect(getConnectorsEligibleByMemberId).toHaveBeenCalledWith({
+        path: { memberId: "m1" },
+      }),
+    );
+    expect(
+      screen.queryByRole("tab", { name: /connectors/i }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("shows the Connectors tab when the member belongs to an active group with an enabled connector", async () => {
+    getConnectorsEligibleByMemberId.mockResolvedValue({
+      data: [{ id: 1, name: "Google Workspace", enabled: true }],
+    });
+
+    renderPage();
+
+    const connectorsTab = await screen.findByRole("tab", {
+      name: /connectors/i,
+    });
+    fireEvent.click(connectorsTab);
+
+    expect(
+      await screen.findByTestId("member-connectors-panel"),
+    ).toHaveTextContent("member-connectors-m1");
   });
 });

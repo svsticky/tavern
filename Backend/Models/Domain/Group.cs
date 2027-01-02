@@ -87,4 +87,10 @@ public class Group
     /// The filename of the picture for the group, if any.
     /// </summary>
     public string? GroupPictureFileName { get; set; }
+
+    /// <summary>
+    /// External connector connections linked to this group.
+    /// </summary>
+    [JsonIgnore]
+    public virtual ICollection<GroupConnectorConnection> ConnectorConnections { get; set; } = new List<GroupConnectorConnection>();
 }

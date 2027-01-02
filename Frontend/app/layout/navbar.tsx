@@ -128,6 +128,9 @@ export default function NavBarLayout() {
         : []),
       ...(isBoard ? [{ label: `${t("groups")}`, href: "/admin/groups" }] : []),
       ...(isBoard
+        ? [{ label: `${t("connectors")}`, href: "/admin/connectors" }]
+        : []),
+      ...(isBoard
         ? [
             {
               label: `${t("finances")}`,

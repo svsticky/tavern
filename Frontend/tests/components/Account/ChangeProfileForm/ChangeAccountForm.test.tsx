@@ -25,6 +25,9 @@ const {
 }));
 
 vi.mock("~/api", () => ({ getMembersByIdMailinglists, deleteMembersById }));
+vi.mock("~/components/Connectors/AccountConnectorOverridesSection", () => ({
+  default: () => null,
+}));
 vi.mock(
   "~/components/Account/ChangeProfileForm/ChangeAccountForm.handlers",
   () => ({

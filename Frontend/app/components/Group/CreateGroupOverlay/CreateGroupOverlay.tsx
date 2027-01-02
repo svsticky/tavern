@@ -6,6 +6,7 @@ import Input from "~/components/UI/Input";
 import Select from "~/components/UI/Select";
 import Form from "../../UI/Form/Form";
 import {
+  type CreateGroupFormData,
   handleCreateGroupSubmit,
   handleFileChange,
   resetCreateGroupForm,
@@ -29,7 +30,7 @@ export default function CreateGroupOverlay({
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
 
-  const [formData, setFormData] = useState({
+  const [formData, setFormData] = useState<CreateGroupFormData>({
     name: "",
     type: "Committee",
     groupPicture: null as File | null,

@@ -20,6 +20,7 @@ public class CreateNewBoardService(IServiceScopeFactory serviceScopeFactory) : I
         using var scope = serviceScopeFactory.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<PostgresDbContext>();
         var authOutboxWorker = scope.ServiceProvider.GetRequiredService<AuthOutboxWorker>();
+        var connectorOutboxWorker = scope.ServiceProvider.GetService<ConnectorOutboxWorker>();
         var permissionService = scope.ServiceProvider.GetRequiredService<IPermissionService>();
 
         if (userId.HasValue)
@@ -78,6 +79,12 @@ public class CreateNewBoardService(IServiceScopeFactory serviceScopeFactory) : I
             foreach (var oldMember in oldBoardMembers)
             {
                 EnqueueAuthSync(oldMember.Member, authOutboxWorker, db);
+            }
+
+            if (connectorOutboxWorker != null)
+            {
+                await connectorOutboxWorker.EnqueueReconcileAllGroupConnectionsForGroupAsync(boardGroupId, db);
+                await connectorOutboxWorker.EnqueueReconcileAllGroupConnectionsForGroupAsync(candidateBoardGroupId, db);
             }
 
             // Reset Gratie and Begunstiger status for all active members upon board rotation.

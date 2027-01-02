@@ -156,10 +156,44 @@ public static class YearUtils
     }
 
     /// <summary>
-    /// Gets the current committee year as the maximum membership year in the committee group.
+    /// Gets the current committee year based on the current date and <see cref="CommitteeCreationDate"/>.
     /// </summary>
     public static uint GetCommitteeYear()
     {
         return GetYearForDate(System.DateTime.UtcNow, CommitteeCreationDate);
+    }
+
+    /// <summary>
+    /// Gets the configured IDs of groups whose active membership year follows the board year (the board and candidate board groups).
+    /// </summary>
+    public static List<uint> GetBoardYearGroupIds(PostgresDbContext db)
+    {
+        var ids = new List<uint>();
+        var settings = db.Settings
+            .Where(s => s.Name == "BoardGroupId" || s.Name == "CandidateBoardGroupId")
+            .Select(s => s.Value)
+            .ToList();
+
+        foreach (var value in settings)
+        {
+            if (uint.TryParse(value, CultureInfo.InvariantCulture, out uint id))
+            {
+                ids.Add(id);
+            }
+        }
+
+        return ids;
+    }
+
+    /// <summary>
+    /// Gets the relevant active membership year for a specific group (board year for the board and candidate board groups; committee year otherwise).
+    /// </summary>
+    public static uint GetCurrentYearForGroup(PostgresDbContext db, uint groupId)
+    {
+        if (GetBoardYearGroupIds(db).Contains(groupId))
+        {
+            return GetBoardYear(db);
+        }
+        return GetCommitteeYear();
     }
 }

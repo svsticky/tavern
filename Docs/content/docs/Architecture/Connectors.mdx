@@ -1,0 +1,100 @@
+---
+title: External Connectors
+description: Multi-connector architecture for synchronizing Tavern group memberships and provisioning user accounts across external services such as Google Workspace and Vaultwarden.
+---
+
+Tavern can automatically synchronize active board and committee group memberships — and provision/deprovision user accounts — across **multiple concurrent external connectors** (starting with **Google Workspace** via the Admin Directory API v1, and architected for future providers such as **Vaultwarden** or **Microsoft Entra ID**).
+
+Changes to group memberships, member emails, connector overrides, board rotations, or committee year rollovers are persisted to a transactional outbox (`ConnectorOutboxTasks`) and executed asynchronously per connector.
+
+---
+
+## Architecture & Flow
+
+Connectors follow Tavern's **Capability-based Provider Registry** and **Transactional Outbox** patterns:
+
+```mermaid
+sequenceDiagram
+    participant Domain as Domain Services & Listeners
+    participant DB as PostgreSQL (ConnectorOutboxTasks)
+    participant Worker as ConnectorOutboxWorker
+    participant Registry as IConnectorProviderRegistry
+    participant Provider as GroupSync / UserProvisioning Provider
+
+    Domain->>DB: 1. Persist entity change + enqueue per-connector outbox tasks
+    Note over Domain,DB: Enqueued only for enabled connectors linked to the affected group/member
+    loop Background Poll
+        Worker->>DB: 2. Claim oldest eligible task (NextAttemptAt <= now and Connector.Enabled)
+        Worker->>Registry: 3. Resolve provider by Connector.Type
+        Worker->>Provider: 4. Execute GroupSync and/or UserProvisioning operation
+        Provider-->>Worker: 5. Success (or retry / non-retriable error)
+        Worker->>DB: 6. Delete completed task or schedule exponential backoff
+    end
+```
+
+### Core Components
+
+* **`IConnectorProvider`:** Base provider contract exposing `Type`, `DisplayName`, `Capabilities`, configuration validation/normalization, secret redaction/merging, and group/member identifier validation.
+* **`IConnectorGroupSyncProvider`:** Capability interface for synchronizing group/collection memberships (`AddGroupMemberAsync`, `RemoveGroupMemberAsync`, `ReconcileGroupAsync`). Implemented by `GoogleWorkspaceConnectorProvider`.
+* **`IConnectorUserProvisioningProvider`:** Capability interface for provisioning, updating, and deprovisioning external user accounts (`ProvisionUserAsync`, `SyncUserAsync`, `DeprovisionUserAsync`), ready for connectors such as Vaultwarden.
+* **`IConnectorProviderRegistry` / `ConnectorProviderRegistry`:** Resolves registered providers by `ConnectorType` and capability.
+* **`ConnectorOutboxTask` / `ConnectorOutboxWorker`:** Hosted `BackgroundService` processing `AddGroupMember`, `RemoveGroupMember`, `MigrateGroupMember`, `ReconcileGroup`, `ProvisionUser`, `DeprovisionUser`, and `SyncUser` tasks.
+* **`ConnectorMailChangedListener`:** Implements `IMailChangedListener` so primary email changes pulled from Keycloak migrate the member across every enabled connector where they do not have an explicit `ExternalIdentifier` override.
+
+---
+
+## Data Model
+
+Three relational tables model external integrations:
+
+* **`Connectors`:** Configured external service instances (`Name`, `Type`, `Enabled`, `DryRun`, `AllowMemberOverride`, `ConfigurationJson` stored as `jsonb`). Multiple instances of the same provider type can coexist independently.
+* **`GroupConnectorConnections`:** Links a Tavern `Group` to a `Connector` with a provider-specific `ExternalIdentifier` (e.g., `committee@example.org` or a collection ID) and optional `MetadataJson`. Enforces uniqueness on `(ConnectorId, ExternalIdentifier)`.
+* **`MemberConnectorConnections`:** Links a Tavern `Member` to a `Connector`, storing an optional `ExternalIdentifier` override (falling back to `Member.Email` when unset), an optional provider-assigned `ExternalAccountId`, and optional `MetadataJson`. Enforces uniqueness on `(MemberId, ConnectorId)` and partial uniqueness on `(ConnectorId, ExternalIdentifier)`.
+
+Secrets inside `ConfigurationJson` (such as Google's `serviceAccountKeyJson`) are redacted in `GET /connectors` responses and preserved automatically on `PUT /connectors/{id}` unless overwritten or listed in `clearSecrets`.
+
+---
+
+## Group-Scoped Visibility & Management UI
+
+Connectors are **strictly group-scoped**: a connector is always attached to one or more Tavern groups (`GroupConnectorConnections`) and cannot be configured directly on a member unless that member belongs to at least one active group linked to an enabled connector. All Connectors tabs and self-service sections are hidden whenever no connector is enabled for the relevant scope:
+
+* **Admin → Connectors (`/admin/connectors`):** Centralized dashboard for configuring **Connectors** (providers, credentials, Enabled/Dry-Run flags, Sync All). The **Groups** tab is shown once at least one connector is enabled (or has existing group links), and the **Members** tab is shown once at least one enabled connector is linked to a group (or has existing member records).
+* **Admin → Groups → [Group] → Connectors tab:** Shown only when at least one connector is enabled (or the group already has existing connections).
+* **Admin → Members → [Member] → Connectors tab:** Shown only when the member belongs to at least one active group linked to an enabled connector (or already has existing member connection records).
+* **Account (`/account`):** Members can configure their own external identifier override only for enabled connectors where `AllowMemberOverride` is `true` **and** they belong to at least one active group linked to that connector.
+
+---
+
+## Google Workspace Setup Checklist
+
+1. Create a Google Cloud service account and enable the **Admin SDK API**.
+2. Grant the service account **Domain-Wide Delegation** in Google Workspace Admin Console with OAuth scopes:
+   * `https://www.googleapis.com/auth/admin.directory.group`
+   * `https://www.googleapis.com/auth/admin.directory.group.member`
+3. In **Admin → Connectors**, click **Add connector**, select **Google Workspace**, and enter:
+   * **Impersonated admin email**
+   * **Service Account Key (JSON)** or **Service Account Key Path**
+4. Enable **Dry run** alongside **Enable connector**, link a test group on the **Groups** tab, trigger **Sync**, and verify the `[DryRun]` logs before disabling dry-run mode.
+
+---
+
+## Synchronization Triggers & Safety Guarantees
+
+Only memberships belonging to the group's **active year** (`YearUtils.GetCurrentYearForGroup`) are synchronized.
+
+* **Group membership added / removed / year patched:** Enqueues `AddGroupMember` / `RemoveGroupMember` (for `GroupSync` connectors) and `ProvisionUser` / `DeprovisionUser` (for `UserProvisioning` connectors — `DeprovisionUser` is only enqueued when the member has no other active group connected to that same connector).
+* **Primary email or connector override changed:** Enqueues `MigrateGroupMember` and/or `SyncUser` for affected enabled connectors.
+* **Member soft-deleted:** Enqueues removal and deprovisioning tasks across all enabled connectors before anonymizing PII and deleting `MemberConnectorConnections`.
+* **Board rotation (`PromoteCandidateBoardToBoardAsync`):** Reconciles all enabled group connections on the Board and Candidate Board groups.
+* **Annual committee rollover:** Hangfire job `annual-committee-connector-sync` reconciles all enabled non-board group connections on `CommitteeCreationDate` at `00:05` association timezone.
+* **Safety guarantees:** Linking a group does not auto-reconcile unless explicitly opted in (`syncImmediately`); Google Workspace `OWNER` members are always preserved; disabled connector tasks never block enabled connectors; permanent `400`/`404` errors are discarded via `NonRetriableConnectorException`.
+
+---
+
+## Adding a New Connector (e.g., Vaultwarden)
+
+1. Add the new enum value to `ConnectorType` in `Backend/Models/Domain/Connector.cs` (e.g., `Vaultwarden`).
+2. Implement `IConnectorProvider` plus whichever capability interfaces apply (`IConnectorGroupSyncProvider` and/or `IConnectorUserProvisioningProvider`) in `Backend/Services/ConnectorServices/`.
+3. Register the provider as a singleton `IConnectorProvider` in `Backend/ServiceExtensions.cs`.
+4. Regenerate the frontend SDK (`npm run openapi-ts`) and add the provider's configuration fields in `Frontend/app/components/Connectors/ConnectorFormOverlay.tsx`.

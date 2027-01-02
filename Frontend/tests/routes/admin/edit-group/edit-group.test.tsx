@@ -37,6 +37,22 @@ vi.mock("~/routes/admin/edit-group/edit-group.handlers", () => ({
   handleRoleAliasAdded,
 }));
 
+const { getConnectors, getConnectorsGroupConnections } = vi.hoisted(() => ({
+  getConnectors: vi.fn(),
+  getConnectorsGroupConnections: vi.fn(),
+}));
+
+vi.mock("~/api", () => ({
+  getConnectors,
+  getConnectorsGroupConnections,
+}));
+
+vi.mock("~/components/Connectors/GroupConnectionsPanel", () => ({
+  default: ({ groupId }: { groupId: number }) => (
+    <div data-testid="group-connectors-panel">group-connectors-{groupId}</div>
+  ),
+}));
+
 vi.mock("~/components/Member/SearchMemberOverlay", () => ({
   default: ({ onSelect }: { onSelect: (m: any) => void }) => (
     <button type="button" onClick={() => onSelect({ id: "m1" })}>
@@ -106,6 +122,8 @@ function enrollment(
 describe("EditGroupPage", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    getConnectors.mockResolvedValue({ data: [] });
+    getConnectorsGroupConnections.mockResolvedValue({ data: [] });
     loadGroupData.mockImplementation(
       async ({ setLoading, setRoleAliases }: any) => {
         setRoleAliases([{ id: 2, name: "Chair" }]);
@@ -178,6 +196,35 @@ describe("EditGroupPage", () => {
       expect.any(Object),
       expect.any(Function),
     );
+  });
+
+  it("hides the Connectors tab when no connectors are enabled and group has no connections", async () => {
+    getConnectors.mockResolvedValue({ data: [{ id: 1, enabled: false }] });
+    getConnectorsGroupConnections.mockResolvedValue({ data: [] });
+
+    renderPage(1);
+
+    await screen.findByRole("button", { name: "save" });
+    await waitFor(() => expect(getConnectors).toHaveBeenCalled());
+    expect(
+      screen.queryByRole("tab", { name: /connectors/i }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("switches to the Connectors tab and renders GroupConnectionsPanel when an enabled connector exists", async () => {
+    getConnectors.mockResolvedValue({ data: [{ id: 1, enabled: true }] });
+    getConnectorsGroupConnections.mockResolvedValue({ data: [] });
+
+    renderPage(1);
+
+    const connectorsTab = await screen.findByRole("tab", {
+      name: /connectors/i,
+    });
+    fireEvent.click(connectorsTab);
+
+    expect(
+      await screen.findByTestId("group-connectors-panel"),
+    ).toHaveTextContent("group-connectors-1");
   });
 
   it("deletes an enrollment when remove is clicked", async () => {

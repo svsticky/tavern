@@ -29,7 +29,8 @@ namespace Backend.Services.Domain
         IMailinglistCurationService mailinglistCurationService,
         IMemoryCache memoryCache,
         ILogger<MemberService> logger,
-        IEnumerable<INameChangedListener> nameChangedListeners
+        IEnumerable<INameChangedListener> nameChangedListeners,
+        ConnectorOutboxWorker? connectorOutboxWorker = null
     ) : IMemberService
     {
         /// <inheritdoc />
@@ -175,6 +176,16 @@ namespace Backend.Services.Domain
                 var oldEmail = member.Email;
 
                 mailSubscriptionOutboxWorker.EnqueueDeleteTask(oldEmail, db);
+                connectorOutboxWorker?.EnqueueMemberDeletedTasks(member, db);
+
+                var memberConnectorConnections = await db.MemberConnectorConnections
+                    .Where(mc => mc.MemberId == member.Id)
+                    .ToListAsync(cancellationToken);
+                if (memberConnectorConnections.Count > 0)
+                {
+                    db.MemberConnectorConnections.RemoveRange(memberConnectorConnections);
+                }
+
                 member.FirstName = "Deleted";
                 member.LastName = "Member";
                 member.Email = $"deleted-{member.Id}@deleted.local";

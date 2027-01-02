@@ -237,4 +237,10 @@ public class Member
     /// The file name of the profile picture of the member.
     /// </summary>
     public string? ProfilePictureFileName { get; set; }
+
+    /// <summary>
+    /// External connector connections and overrides linked to this member.
+    /// </summary>
+    [JsonIgnore]
+    public virtual ICollection<MemberConnectorConnection> ConnectorConnections { get; set; } = new List<MemberConnectorConnection>();
 }
